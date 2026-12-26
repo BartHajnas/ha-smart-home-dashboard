@@ -1,5 +1,5 @@
 {
-  "demo_mode": true,
+  "demo_mode": false,
   "title": "Smart Home",
   "lights": [
     {
@@ -43,11 +43,23 @@
       ]
     },
     {
-      "id": "hallway_main",
-      "name": "Hallway Main",
-      "entity_id": "light.hallway_main",
-      "type": "ct",
-      "icon": "ceiling"
+      "id": "bedroom",
+      "name": "Bedroom",
+      "entity_id": "light.bedroom_bedroom",
+      "type": "warm",
+      "icon": "ceiling",
+      "sub_lights": [
+        {
+          "id": "bedroom_1",
+          "name": "Bedroom 1",
+          "entity_id": "light.bedroom_bedroom_1"
+        },
+        {
+          "id": "bedroom_2",
+          "name": "Bedroom 2",
+          "entity_id": "light.bedroom_bedroom_2"
+        }
+      ]
     }
   ],
   "switches": [
@@ -58,10 +70,10 @@
       "icon": "lava"
     },
     {
-      "id": "water_pump",
-      "name": "Water Pump",
-      "entity_id": "switch.water_pump",
-      "icon": "pump"
+      "id": "bathroom_fan",
+      "name": "Bathroom Fan",
+      "entity_id": "switch.tasmota",
+      "icon": "fan"
     },
     {
       "id": "aroma",
@@ -92,17 +104,17 @@
     "battery_temp": "sensor.ef_temp",
     "grid_import": "sensor.grid_import",
     "grid_export": "sensor.grid_export",
-    "solar_today": "sensor.solar_energy_today",
-    "home_today": "sensor.home_energy_today",
-    "grid_import_today": "sensor.grid_import_today",
-    "grid_export_today": "sensor.grid_export_today"
+    "solar_today": "",
+    "home_today": "",
+    "grid_import_today": "",
+    "grid_export_today": ""
   },
   "tesla": {
     "name": "Model Y",
     "subtitle": "2026 Standard • Stealth Gray",
     "image_url": "./assets/tesla-model-y.jpg",
     "battery_soc": "sensor.tesla_esp32_battery",
-    "range": "sensor.model_y_range",
+    "range": "sensor.tesla_esp32_range",
     "charging_state": "sensor.tesla_esp32_charging",
     "charger_connected": "binary_sensor.tesla_esp32_charger",
     "charging_power": "sensor.tesla_esp32_charger_power",
@@ -112,17 +124,17 @@
     "tpms_front_right": "sensor.tesla_esp32_tpms_front_right",
     "tpms_rear_left": "sensor.tesla_esp32_tpms_rear_left",
     "tpms_rear_right": "sensor.tesla_esp32_tpms_rear_right",
-    "charge_limit": "number.model_y_charge_limit",
-    "inside_temp": "sensor.model_y_inside_temperature",
-    "target_temp": "number.model_y_target_temperature",
-    "climate_entity": "climate.model_y_climate",
-    "lock_entity": "lock.model_y_doors",
-    "sentry_entity": "switch.model_y_sentry_mode",
-    "frunk_entity": "cover.model_y_frunk",
-    "trunk_entity": "cover.model_y_trunk"
+    "charge_limit": "",
+    "inside_temp": "",
+    "target_temp": "",
+    "climate_entity": "",
+    "lock_entity": "",
+    "sentry_entity": "",
+    "frunk_entity": "",
+    "trunk_entity": ""
   },
   "security": {
-    "alarm_entity": "alarm_control_panel.home_alarm",
+    "alarm_entity": "",
     "garage_entity": "cover.drzwi_garazowe",
     "cameras": [
       {
@@ -182,38 +194,44 @@
     "climate_entity": "climate.altherma_room_temperature",
     "indoor_temp": "sensor.altherma_climatecontrol_room_temperature",
     "outdoor_temp": "sensor.altherma_climatecontrol_outdoor_temperature",
-    "supply_temp": "sensor.altherma_supply_temp",
-    "return_temp": "sensor.altherma_return_temp",
-    "dhw_temp": "sensor.altherma_dhw_temp",
-    "dhw_target_entity": "number.altherma_dhw_target",
-    "power_entity": "sensor.altherma_power",
-    "cop_entity": "sensor.altherma_cop"
+    "supply_temp": "sensor.altherma_climatecontrol_leaving_water_temperature",
+    "return_temp": "",
+    "dhw_temp": "sensor.altherma_domestichotwatertank_tank_temperature",
+    "dhw_target_entity": "water_heater.altherma",
+    "power_entity": "",
+    "cop_entity": "",
+    "daily_energy_entity": "sensor.altherma_climatecontrol_heating_daily_electrical_consumption",
+    "dhw_daily_energy_entity": "sensor.altherma_domestichotwatertank_heating_daily_electrical_consumption"
   },
   "appliances": [
     {
       "id": "washer",
       "name": "Washing Machine",
       "icon": "washer",
-      "state_entity": "sensor.washer_state",
-      "progress_entity": "sensor.washer_progress",
-      "remaining_entity": "sensor.washer_remaining_time",
+      "state_entity": "",
+      "progress_entity": "",
+      "remaining_entity": "",
       "power_entity": "sensor.pralka_energy_power",
-      "program_entity": "sensor.washer_program"
+      "program_entity": "",
+      "today_energy_entity": "sensor.pralka_energy_today"
     },
     {
       "id": "dryer",
       "name": "Dryer",
       "icon": "dryer",
-      "state_entity": "sensor.dryer_state",
-      "progress_entity": "sensor.dryer_progress",
-      "remaining_entity": "sensor.dryer_remaining_time",
-      "power_entity": "sensor.dryer_power",
-      "program_entity": "sensor.dryer_program"
+      "state_entity": "",
+      "progress_entity": "",
+      "remaining_entity": "",
+      "power_entity": "sensor.tasmota_energy_power",
+      "program_entity": "",
+      "today_energy_entity": "sensor.tasmota_energy_today"
     }
   ],
   "water": {
     "today_m3_entity": "sensor.watermeter_water_today",
-    "leak_entity": "binary_sensor.watermeter_water_leak"
+    "leak_entity": "binary_sensor.watermeter_water_leak",
+    "flow_entity": "sensor.watermeter_water_flow_l_min",
+    "month_m3_entity": "sensor.watermeter_water_this_month"
   },
   "person": {
     "name": "MrJelly",

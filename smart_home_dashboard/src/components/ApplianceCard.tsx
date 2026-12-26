@@ -86,7 +86,11 @@ export function AppliancesPanel({
                   </span>
                 </div>
                 <div className="appliance-row-sub">
-                  <span>{appliance.program} • {appliance.phase}</span>
+                  <span>
+                    {!appliance.hasProgressSensor && appliance.todayKwh !== null
+                      ? `${appliance.todayKwh.toFixed(2)} kWh today`
+                      : `${appliance.program} • ${appliance.phase}`}
+                  </span>
                   <span className="popup-value-mono" style={{ fontSize: '0.73rem' }}>
                     <AnimatedNumber value={appliance.powerW} suffix=" W" />
                   </span>

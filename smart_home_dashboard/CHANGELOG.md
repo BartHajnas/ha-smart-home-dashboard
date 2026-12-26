@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+- Added authenticated `/api/camera/:entityId` proxy endpoint using native Node HTTP/HTTPS for live Home Assistant camera snapshots (`camera.front`, `camera.foscam_garden`) with zero-flicker preloaded polling.
+- Updated `default-config.json` and `config.yaml` with verified live HA entities: Dryer (`sensor.tasmota_energy_power` + `sensor.tasmota_energy_today`), Washer (`sensor.pralka_energy_today`), Altherma (`leaving_water_temperature`, `tank_temperature`, `water_heater.altherma`, daily kWh), Tesla (`sensor.tesla_esp32_range`), Bedroom light group, Bathroom Fan (`switch.tasmota`), and Water Meter live flow & monthly totals.
+- Eliminated silent demo fallbacks when connected to live HA (missing/unconfigured entities now render cleanly or `—` instead of simulated numbers).
+- Switched `default-config.json` to `demo_mode: false` with optional `DEMO_MODE` env override so live HA connections boot directly into `Live HA`.
+- Added realistic animated `fan` switch icon and fixed EcoFlow node temperature pill spacing.
+
 ## 0.4.5
 - Verified Kirchhoff energy-flow solver (`computeEnergyFlows`) across all 8 physical scenarios (including mixed PV + grid battery charging) with automated unit tests.
 - Added 4th Energy Demo scenario (`Battery Only`).

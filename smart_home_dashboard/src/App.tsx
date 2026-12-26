@@ -153,6 +153,7 @@ export default function App() {
           <div className="span-security">
             <SecurityCard
               security={security}
+              liveCameras={!demoMode && haConnected}
               onOpenPopup={(camId) => {
                 setSecurityCamId(camId || null);
                 setSecurityPopupOpen(true);
@@ -266,6 +267,7 @@ export default function App() {
         garageEntity={config.security.garage_entity}
         initialCameraId={securityCamId}
         demoMode={demoMode}
+        liveCameras={!demoMode && haConnected}
         onToggleGarage={toggleGarageDoor}
         onSetAlarmMode={setAlarmMode}
         onToggleDemoSensor={toggleDemoSensor}

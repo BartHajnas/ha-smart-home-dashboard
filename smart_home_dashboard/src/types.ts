@@ -1,6 +1,6 @@
 export type LightType = 'rgb' | 'warm' | 'ct';
 export type LightIconType = 'hob' | 'sink' | 'strip' | 'night' | 'ceiling';
-export type SwitchIconType = 'lava' | 'pump' | 'aroma' | 'charger' | 'tv';
+export type SwitchIconType = 'lava' | 'pump' | 'fan' | 'aroma' | 'charger' | 'tv';
 export type ApplianceIconType = 'washer' | 'dryer';
 export type SensorKind = 'door' | 'motion' | 'leak';
 export type ConnectionMode = 'supervisor' | 'external' | 'demo';
@@ -106,6 +106,8 @@ export interface HeatingConfig {
   dhw_target_entity: string;
   power_entity: string;
   cop_entity: string;
+  daily_energy_entity?: string;
+  dhw_daily_energy_entity?: string;
 }
 
 export interface ApplianceConfig {
@@ -117,11 +119,14 @@ export interface ApplianceConfig {
   remaining_entity: string;
   power_entity: string;
   program_entity: string;
+  today_energy_entity?: string;
 }
 
 export interface WaterConfig {
   today_m3_entity: string;
   leak_entity: string;
+  flow_entity?: string;
+  month_m3_entity?: string;
 }
 
 export interface PersonConfig {
@@ -187,10 +192,10 @@ export interface EnergyState {
   gridExportW: number; // sensor.grid_export (>= 0)
   gridW: number; // net: import - export
   homeW: number; // sensor.house_usage (>= 0)
-  solarTodayKwh: number;
-  homeTodayKwh: number;
-  gridImportTodayKwh: number;
-  gridExportTodayKwh: number;
+  solarTodayKwh: number | null;
+  homeTodayKwh: number | null;
+  gridImportTodayKwh: number | null;
+  gridExportTodayKwh: number | null;
 }
 
 export type TeslaChargingState = 'Charging' | 'Complete' | 'Disconnected' | 'Stopped';
@@ -207,14 +212,14 @@ export interface TeslaState {
   subtitle: string;
   imageUrl: string;
   batterySoc: number;
-  rangeKm: number;
+  rangeKm: number | null;
   chargingState: TeslaChargingState;
   chargerConnected: boolean;
   chargingPowerKw: number;
   energyAddedKwh: number;
   parkingBrakeOn: boolean;
   tpms: TeslaTpmsState;
-  chargeLimit: number;
+  chargeLimit: number | null;
   insideTempC: number;
   targetTempC: number;
   climateOn: boolean;
@@ -242,7 +247,8 @@ export interface SensorState {
 }
 
 export interface SecurityState {
-  alarmMode: AlarmMode;
+  alarmMode: AlarmMode | null;
+  hasAlarmEntity: boolean;
   garageDoor: GarageDoorState;
   cameras: CameraState[];
   sensors: SensorState[];
@@ -254,13 +260,16 @@ export interface HeatingState {
   indoorTempC: number;
   targetTempC: number;
   outdoorTempC: number;
-  supplyTempC: number;
-  returnTempC: number;
-  dhwTempC: number;
-  dhwTargetC: number;
+  supplyTempC: number | null;
+  returnTempC: number | null;
+  dhwTempC: number | null;
+  dhwTargetC: number | null;
   dhwBoost: boolean;
-  powerW: number;
-  cop: number;
+  hasDhwControl: boolean;
+  powerW: number | null;
+  cop: number | null;
+  dailyEnergyKwh: number | null;
+  dhwDailyEnergyKwh: number | null;
 }
 
 export interface ApplianceState {
@@ -273,12 +282,16 @@ export interface ApplianceState {
   progress: number; // 0..100
   remainingMinutes: number;
   powerW: number;
+  todayKwh: number | null;
+  hasProgressSensor: boolean;
 }
 
 export interface WaterState {
   todayM3: number;
   todayLiters: number;
   leakDetected: boolean;
+  flowLMin: number | null;
+  monthM3: number | null;
   entityId: string;
   leakEntity: string;
 }

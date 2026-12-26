@@ -25,7 +25,7 @@ export function ConfigInfoPopup({
       open={open}
       onClose={onClose}
       title="Connection & Entity Mapping"
-      subtitle="Home Assistant Add-on Ingress configuration (v0.4.5)"
+      subtitle="Home Assistant Add-on Ingress configuration (v0.5.0)"
       wide
     >
       <div className="kpi-grid-2">

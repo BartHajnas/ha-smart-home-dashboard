@@ -128,7 +128,13 @@ export function HeatingCard({ heating, onOpenDetails, onSetTarget }: HeatingCard
             <RealisticHeatPumpIcon mode={heating.mode} size={36} />
             <div className="card-title-group">
               <h2 className="card-title">{heating.name}</h2>
-              <p className="card-subtitle">Out {heating.outdoorTempC.toFixed(1)}°C • {heating.powerW} W</p>
+              <p className="card-subtitle">
+                {heating.powerW !== null
+                  ? `Out ${heating.outdoorTempC.toFixed(1)}°C • ${heating.powerW} W`
+                  : heating.dailyEnergyKwh !== null
+                    ? `Out ${heating.outdoorTempC.toFixed(1)}°C • ${heating.dailyEnergyKwh + (heating.dhwDailyEnergyKwh ?? 0)} kWh today`
+                    : `Out ${heating.outdoorTempC.toFixed(1)}°C`}
+              </p>
             </div>
           </div>
           <div className="energy-header-right">
@@ -273,16 +279,38 @@ export function HeatingCard({ heating, onOpenDetails, onSetTarget }: HeatingCard
         </div>
 
         <div className="heating-footer-stats">
+          {heating.cop !== null ? (
+            <div className="mini-stat">
+              <span className="mini-stat-label">COP</span>
+              <span className="mini-stat-value" style={{ color: '#34d399' }}>
+                <AnimatedNumber value={heating.cop} decimals={1} />
+              </span>
+            </div>
+          ) : heating.dailyEnergyKwh !== null ? (
+            <div className="mini-stat">
+              <span className="mini-stat-label">Today</span>
+              <span className="mini-stat-value" style={{ color: '#34d399' }}>
+                {heating.dailyEnergyKwh + (heating.dhwDailyEnergyKwh ?? 0)} kWh
+              </span>
+            </div>
+          ) : (
+            <div className="mini-stat">
+              <span className="mini-stat-label">Mode</span>
+              <span className="mini-stat-value" style={{ color: accent }}>
+                {heating.mode.toUpperCase()}
+              </span>
+            </div>
+          )}
           <div className="mini-stat">
-            <span className="mini-stat-label">COP</span>
-            <span className="mini-stat-value" style={{ color: '#34d399' }}>
-              <AnimatedNumber value={heating.cop} decimals={1} />
+            <span className="mini-stat-label">
+              {heating.supplyTempC !== null && heating.returnTempC !== null ? 'Flow / Ret' : 'Leaving'}
             </span>
-          </div>
-          <div className="mini-stat">
-            <span className="mini-stat-label">Flow / Ret</span>
             <span className="mini-stat-value">
-              {heating.supplyTempC.toFixed(0)}° / {heating.returnTempC.toFixed(0)}°
+              {heating.supplyTempC !== null && heating.returnTempC !== null
+                ? `${heating.supplyTempC.toFixed(0)}° / ${heating.returnTempC.toFixed(0)}°`
+                : heating.supplyTempC !== null
+                  ? `${heating.supplyTempC.toFixed(0)}°C`
+                  : '—'}
             </span>
           </div>
           <div className="mini-stat">
@@ -290,7 +318,7 @@ export function HeatingCard({ heating, onOpenDetails, onSetTarget }: HeatingCard
               <Droplets size={10} /> DHW
             </span>
             <span className="mini-stat-value" style={{ color: heating.dhwBoost ? '#fb923c' : '#f8fafc' }}>
-              {heating.dhwTempC.toFixed(0)}°C
+              {heating.dhwTempC !== null ? `${heating.dhwTempC.toFixed(0)}°C` : '—'}
             </span>
           </div>
         </div>

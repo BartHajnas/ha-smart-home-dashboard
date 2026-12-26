@@ -39,7 +39,15 @@ export function AppliancePopup({ appliance, onClose, demoMode, onSetDemoStatus }
       open={Boolean(appliance)}
       onClose={onClose}
       title={appliance?.name || 'Appliance'}
-      subtitle={appliance ? `${appliance.program} • Current phase: ${appliance.phase}` : undefined}
+      subtitle={
+        appliance
+          ? appliance.hasProgressSensor
+            ? `${appliance.program} • Current phase: ${appliance.phase}`
+            : appliance.todayKwh !== null
+              ? `Live power monitor • Today: ${appliance.todayKwh.toFixed(2)} kWh`
+              : 'Live power monitor'
+          : undefined
+      }
     >
       {appliance && (
         <>
@@ -53,16 +61,20 @@ export function AppliancePopup({ appliance, onClose, demoMode, onSetDemoStatus }
             <RealisticApplianceIcon icon={appliance.icon} status={appliance.status} size={78} />
             <div>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: '2rem', fontWeight: 600 }}>
-                {appliance.progress}%
+                {appliance.hasProgressSensor ? `${appliance.progress}%` : `${appliance.powerW} W`}
               </div>
               <div className="control-sub">
-                {appliance.status === 'running'
-                  ? appliance.remainingMinutes > 0
-                    ? `${appliance.remainingMinutes} min remaining`
-                    : `Cycle active • ${appliance.powerW} W`
-                  : appliance.status === 'done'
-                    ? 'Ready to unload'
-                    : 'Waiting to start'}
+                {appliance.hasProgressSensor
+                  ? appliance.status === 'running'
+                    ? appliance.remainingMinutes > 0
+                      ? `${appliance.remainingMinutes} min remaining`
+                      : `Cycle active • ${appliance.powerW} W`
+                    : appliance.status === 'done'
+                      ? 'Ready to unload'
+                      : 'Waiting to start'
+                  : appliance.todayKwh !== null
+                    ? `Today: ${appliance.todayKwh.toFixed(2)} kWh`
+                    : appliance.status.toUpperCase()}
               </div>
             </div>
           </div>
@@ -76,28 +88,39 @@ export function AppliancePopup({ appliance, onClose, demoMode, onSetDemoStatus }
             />
           </div>
 
-          <div className="phase-steps-row">
-            {PHASES.map((label, idx) => (
-              <span
-                key={label}
-                className={`phase-step ${idx <= activeStep ? 'done' : ''} ${idx === activeStep && appliance.status === 'running' ? 'current' : ''}`}
-              >
-                {label}
-              </span>
-            ))}
-          </div>
+          {appliance.hasProgressSensor && (
+            <div className="phase-steps-row">
+              {PHASES.map((label, idx) => (
+                <span
+                  key={label}
+                  className={`phase-step ${idx <= activeStep ? 'done' : ''} ${idx === activeStep && appliance.status === 'running' ? 'current' : ''}`}
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="kpi-grid-2">
             <div className="kpi-tile">
               <span className="kpi-label">Live Power</span>
               <span className="kpi-value">{appliance.powerW} W</span>
             </div>
-            <div className="kpi-tile">
-              <span className="kpi-label">Status</span>
-              <span className="kpi-value" style={{ color: accent, fontSize: '1.1rem' }}>
-                {appliance.status.toUpperCase()}
-              </span>
-            </div>
+            {appliance.todayKwh !== null ? (
+              <div className="kpi-tile">
+                <span className="kpi-label">Today Energy</span>
+                <span className="kpi-value" style={{ color: accent }}>
+                  {appliance.todayKwh.toFixed(2)} kWh
+                </span>
+              </div>
+            ) : (
+              <div className="kpi-tile">
+                <span className="kpi-label">Status</span>
+                <span className="kpi-value" style={{ color: accent, fontSize: '1.1rem' }}>
+                  {appliance.status.toUpperCase()}
+                </span>
+              </div>
+            )}
           </div>
 
           {demoMode && (
@@ -180,6 +203,18 @@ export function WaterPopup({ open, onClose, water, demoMode, onToggleLeakDemo }:
           </span>
           <span className="control-sub">{water.leakEntity}</span>
         </div>
+        {water.flowLMin !== null && (
+          <div className="kpi-tile">
+            <span className="kpi-label">Live Flow</span>
+            <span className="kpi-value" style={{ color: '#38bdf8' }}>{water.flowLMin.toFixed(1)} L/min</span>
+          </div>
+        )}
+        {water.monthM3 !== null && (
+          <div className="kpi-tile">
+            <span className="kpi-label">This Month</span>
+            <span className="kpi-value">{water.monthM3.toFixed(2)} m³</span>
+          </div>
+        )}
       </div>
 
       {demoMode && (

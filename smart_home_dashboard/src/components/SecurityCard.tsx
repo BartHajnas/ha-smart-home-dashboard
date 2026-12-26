@@ -2,6 +2,7 @@ import { Activity, ArrowUpRight, DoorOpen, Droplets, ShieldAlert, ShieldCheck, S
 import { motion } from 'motion/react';
 import { SecurityState, SensorState } from '../types';
 import { LiquidCard } from './LiquidCard';
+import { LiveCameraImage } from './LiveCameraImage';
 import { RealisticGarageDoorIcon } from './RealisticIcons';
 
 export function formatSensorState(sensor: SensorState): string {
@@ -20,11 +21,12 @@ export function shortSensorLabel(name: string): string {
 
 interface SecurityCardProps {
   security: SecurityState;
+  liveCameras: boolean;
   onOpenPopup: (cameraId?: string) => void;
   onToggleGarage: () => void;
 }
 
-export function SecurityCard({ security, onOpenPopup, onToggleGarage }: SecurityCardProps) {
+export function SecurityCard({ security, liveCameras, onOpenPopup, onToggleGarage }: SecurityCardProps) {
   const triggeredCount = security.sensors.filter((s) => s.triggered).length;
   const garageActive = security.garageDoor === 'open' || security.garageDoor === 'opening' || security.garageDoor === 'closing';
   const garageMoving = security.garageDoor === 'opening' || security.garageDoor === 'closing';
@@ -34,7 +36,11 @@ export function SecurityCard({ security, onOpenPopup, onToggleGarage }: Security
       ? 'Armed Away'
       : security.alarmMode === 'armed_home'
         ? 'Armed Home'
-        : 'Disarmed';
+        : security.alarmMode === 'disarmed'
+          ? 'Disarmed'
+          : triggeredCount > 0
+            ? `${triggeredCount} Alert${triggeredCount > 1 ? 's' : ''}`
+            : 'All Secure';
 
   const AlarmIcon =
     security.alarmMode === 'disarmed'
@@ -92,7 +98,14 @@ export function SecurityCard({ security, onOpenPopup, onToggleGarage }: Security
             onClick={() => onOpenPopup(cam.id)}
             aria-label={`Open ${cam.name} camera`}
           >
-            <img src={cam.previewUrl} alt={`${cam.name} camera feed`} className="camera-thumb" />
+            <LiveCameraImage
+              entityId={cam.entity_id}
+              fallbackUrl={cam.previewUrl}
+              alt={`${cam.name} camera feed`}
+              className="camera-thumb"
+              live={liveCameras && cam.online}
+              refreshMs={5000}
+            />
             <div className="camera-scan-sheen" aria-hidden="true" />
             <div className="camera-overlay">
               <span className="camera-live-pill">

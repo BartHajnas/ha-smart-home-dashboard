@@ -93,7 +93,9 @@ export function TeslaCard({ tesla, onOpenDetails }: TeslaCardProps) {
         <div className="tesla-top">
           <div>
             <h2 className="tesla-name">{tesla.name}</h2>
-            <p className="tesla-subtitle">{tesla.subtitle}</p>
+            <p className="tesla-subtitle">
+              {tesla.rangeKm !== null ? `${tesla.subtitle} • ${Math.round(tesla.rangeKm)} km` : tesla.subtitle}
+            </p>
           </div>
           <div className="energy-header-right">
             <span
@@ -140,11 +142,13 @@ export function TeslaCard({ tesla, onOpenDetails }: TeslaCardProps) {
               animate={{ width: `${Math.max(2, Math.min(100, tesla.batterySoc))}%` }}
               transition={{ type: 'spring', stiffness: 220, damping: 28 }}
             />
-            <span
-              className="tesla-limit-tick"
-              style={{ left: `${tesla.chargeLimit}%` }}
-              title={`Charge limit ${tesla.chargeLimit}%`}
-            />
+            {tesla.chargeLimit !== null && (
+              <span
+                className="tesla-limit-tick"
+                style={{ left: `${tesla.chargeLimit}%` }}
+                title={`Charge limit ${tesla.chargeLimit}%`}
+              />
+            )}
           </div>
         </div>
 

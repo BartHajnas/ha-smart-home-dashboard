@@ -710,7 +710,7 @@ button,
 }
 
 .node-solar { left: 50%; top: 18%; }
-.node-battery { left: 17%; top: 72%; max-width: 204px; }
+.node-battery { left: 17%; top: 72%; max-width: 224px; }
 .node-home { left: 50%; top: 72%; }
 .node-grid { left: 83%; top: 72%; }
 
@@ -758,6 +758,9 @@ button,
 }
 
 .energy-node-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.64rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -783,9 +786,9 @@ button,
 .energy-temp-tag {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  margin-left: 5px;
-  padding: 1px 5px;
+  gap: 3px;
+  margin-left: 0;
+  padding: 1px 6px;
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.16);
   color: #a7f3d0;

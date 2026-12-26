@@ -313,6 +313,58 @@ export function RealisticSwitchIcon({
   }
 
   // 2. WATER PUMP — Rotating chrome turbine + dual translucent water waves + rising micro-bubbles
+  if (icon === 'fan') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+        <defs>
+          <radialGradient id={`fanAura-${uid}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.48" />
+            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={`fanRing-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#cbd5e1" />
+            <stop offset="50%" stopColor="#475569" />
+            <stop offset="100%" stopColor="#1e293b" />
+          </linearGradient>
+          <linearGradient id={`fanBlade-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={isOn ? '#e0f2fe' : '#94a3b8'} />
+            <stop offset="100%" stopColor={isOn ? '#0284c7' : '#475569'} />
+          </linearGradient>
+        </defs>
+
+        {isOn && <circle cx="24" cy="24" r="21" fill={`url(#fanAura-${uid})`} className="anim-soft-pulse" />}
+
+        {/* Extractor housing bezel */}
+        <circle
+          cx="24"
+          cy="24"
+          r="17"
+          fill="#0b1220"
+          stroke={isOn ? 'rgba(56, 189, 248, 0.72)' : `url(#fanRing-${uid})`}
+          strokeWidth="2.2"
+        />
+        <circle cx="24" cy="24" r="14" fill="rgba(15, 23, 42, 0.85)" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+
+        {/* 5 curved metallic blades */}
+        <g className={isOn ? 'anim-spin-fast' : undefined} style={{ transformOrigin: '24px 24px' }}>
+          {[0, 72, 144, 216, 288].map((deg) => (
+            <path
+              key={deg}
+              d="M24 24 C21 18, 22 11.5, 28 11.8 C30.8 12, 31.2 15.8, 27.6 19.6 C26.3 21, 25.1 22.5, 24 24 Z"
+              fill={`url(#fanBlade-${uid})`}
+              opacity={isOn ? 0.94 : 0.68}
+              transform={`rotate(${deg} 24 24)`}
+            />
+          ))}
+        </g>
+
+        {/* Center brushed hub */}
+        <circle cx="24" cy="24" r="4.2" fill={`url(#fanRing-${uid})`} stroke="rgba(255,255,255,0.28)" strokeWidth="0.8" />
+        <circle cx="24" cy="24" r="1.4" fill={isOn ? '#7dd3fc' : '#64748b'} />
+      </svg>
+    );
+  }
+
   if (icon === 'pump') {
     return (
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none">

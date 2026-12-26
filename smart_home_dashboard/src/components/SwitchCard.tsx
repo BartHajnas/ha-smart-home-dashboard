@@ -8,6 +8,7 @@ import { RealisticSwitchIcon } from './RealisticIcons';
 export function getSwitchAccent(icon: SwitchIconType): string {
   if (icon === 'lava') return '#fb7185';
   if (icon === 'pump') return '#2dd4bf';
+  if (icon === 'fan') return '#38bdf8';
   if (icon === 'charger') return '#34d399';
   if (icon === 'tv') return '#38bdf8';
   return '#a3e635';

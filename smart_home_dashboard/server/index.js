@@ -1,4 +1,5 @@
 import http from 'http';
+import https from 'https';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -40,24 +41,32 @@ function deepMerge(base, override) {
 function loadConfig() {
   const defaultRaw = fs.readFileSync(DEFAULT_CONFIG_PATH, 'utf-8');
   const defaultConfig = JSON.parse(defaultRaw);
+  let merged = defaultConfig;
 
   if (fs.existsSync(HA_OPTIONS_PATH)) {
     try {
       const optionsRaw = fs.readFileSync(HA_OPTIONS_PATH, 'utf-8');
       const optionsConfig = JSON.parse(optionsRaw);
-      return deepMerge(defaultConfig, optionsConfig);
+      merged = deepMerge(defaultConfig, optionsConfig);
     } catch (err) {
       console.error('[config] Failed to parse /data/options.json, falling back to default:', err.message);
     }
   }
 
-  return defaultConfig;
+  if (process.env.DEMO_MODE === 'true') {
+    merged = { ...merged, demo_mode: true };
+  } else if (process.env.DEMO_MODE === 'false') {
+    merged = { ...merged, demo_mode: false };
+  }
+
+  return merged;
 }
 
 function getConnectionInfo() {
   if (process.env.SUPERVISOR_TOKEN) {
     return {
       mode: 'supervisor',
+      httpBase: 'http://supervisor/core',
       wsUrl: 'ws://supervisor/core/websocket',
       token: process.env.SUPERVISOR_TOKEN,
     };
@@ -67,12 +76,14 @@ function getConnectionInfo() {
     const wsUrl = base.replace(/^http/i, 'ws') + '/api/websocket';
     return {
       mode: 'external',
+      httpBase: base,
       wsUrl,
       token: process.env.HA_TOKEN,
     };
   }
   return {
     mode: 'demo',
+    httpBase: null,
     wsUrl: null,
     token: null,
   };
@@ -98,6 +109,86 @@ app.get('/api/config', (_req, res) => {
     console.error('[api/config] Error loading config:', err);
     res.status(500).json({ error: 'Failed to load dashboard configuration' });
   }
+});
+
+app.get('/api/camera/:entityId', (req, res) => {
+  const entityId = String(req.params.entityId || '');
+  if (!/^camera\.[a-z0-9_]+$/i.test(entityId)) {
+    res.status(400).json({ error: 'Invalid camera entity ID' });
+    return;
+  }
+
+  let config;
+  try {
+    config = loadConfig();
+  } catch (err) {
+    console.error('[api/camera] Error loading config:', err.message);
+    res.status(500).json({ error: 'Failed to load dashboard configuration' });
+    return;
+  }
+
+  const allowed = Array.isArray(config.security?.cameras)
+    ? config.security.cameras.some((c) => c && c.entity_id === entityId)
+    : false;
+  if (!allowed) {
+    res.status(403).json({ error: 'Camera entity is not configured' });
+    return;
+  }
+
+  const conn = getConnectionInfo();
+  if (conn.mode === 'demo' || !conn.httpBase || !conn.token) {
+    res.status(404).json({ error: 'Camera proxy unavailable in demo mode' });
+    return;
+  }
+
+  let targetUrl;
+  try {
+    targetUrl = new URL(`/api/camera_proxy/${encodeURIComponent(entityId)}`, conn.httpBase);
+  } catch {
+    res.status(500).json({ error: 'Invalid HA base URL' });
+    return;
+  }
+
+  const transport = targetUrl.protocol === 'https:' ? https : http;
+  const upstreamReq = transport.get(
+    targetUrl,
+    {
+      headers: {
+        Authorization: `Bearer ${conn.token}`,
+      },
+      timeout: 8000,
+    },
+    (upstreamRes) => {
+      if (upstreamRes.statusCode !== 200) {
+        const status = upstreamRes.statusCode || 502;
+        upstreamRes.resume();
+        if (!res.headersSent) {
+          res.status(502).json({ error: 'Camera upstream error', status });
+        }
+        return;
+      }
+      res.setHeader('Content-Type', upstreamRes.headers['content-type'] || 'image/jpeg');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      upstreamRes.pipe(res);
+    }
+  );
+
+  upstreamReq.on('timeout', () => {
+    upstreamReq.destroy(new Error('Upstream camera request timed out'));
+  });
+
+  upstreamReq.on('error', (err) => {
+    console.error(`[api/camera] Proxy failed for ${entityId}:`, err.message);
+    if (!res.headersSent) {
+      res.status(502).json({ error: 'Camera proxy request failed' });
+    }
+  });
+
+  req.on('close', () => {
+    if (!upstreamReq.destroyed && !res.writableEnded) {
+      upstreamReq.destroy();
+    }
+  });
 });
 
 // Serve static assets built by Vite (works cleanly behind HA Ingress subpaths)

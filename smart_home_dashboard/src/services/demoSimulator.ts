@@ -44,6 +44,9 @@ export function createInitialSwitches(config: DashboardConfig): SwitchState[] {
     if (s.icon === 'pump') {
       return { ...s, isOn: true, lastChanged: now - 15 * 60 * 1000, autoOffMinutes: 30 };
     }
+    if (s.icon === 'fan') {
+      return { ...s, isOn: false, lastChanged: now - 35 * 60 * 1000, autoOffMinutes: 20 };
+    }
     if (s.icon === 'charger') {
       return { ...s, isOn: true, lastChanged: now - 28 * 60 * 1000, autoOffMinutes: null };
     }
@@ -82,6 +85,7 @@ export function createInitialSecurity(config: DashboardConfig): SecurityState {
   const now = Date.now();
   return {
     alarmMode: 'armed_home',
+    hasAlarmEntity: true,
     garageDoor: 'closed',
     cameras: config.security.cameras.map((cam) => ({
       id: cam.id,
@@ -113,8 +117,11 @@ export function createInitialHeating(config: DashboardConfig): HeatingState {
     dhwTempC: 51.0,
     dhwTargetC: 52.0,
     dhwBoost: false,
+    hasDhwControl: true,
     powerW: 1180,
     cop: 4.1,
+    dailyEnergyKwh: 4,
+    dhwDailyEnergyKwh: 1,
   };
 }
 
@@ -131,6 +138,8 @@ export function createInitialAppliances(config: DashboardConfig): ApplianceState
         progress: 64,
         remainingMinutes: 24,
         powerW: 410,
+        todayKwh: 2.3,
+        hasProgressSensor: true,
       };
     }
     return {
@@ -143,6 +152,8 @@ export function createInitialAppliances(config: DashboardConfig): ApplianceState
       progress: 0,
       remainingMinutes: 0,
       powerW: 2,
+      todayKwh: 1.8,
+      hasProgressSensor: true,
     };
   });
 }
@@ -153,6 +164,8 @@ export function createInitialWater(config: DashboardConfig): WaterState {
     todayM3,
     todayLiters: Math.round(todayM3 * 1000),
     leakDetected: false,
+    flowLMin: 0,
+    monthM3: 3.88,
     entityId: config.water.today_m3_entity,
     leakEntity: config.water.leak_entity,
   };
@@ -287,10 +300,10 @@ export function stepDemoEnergy(prev: EnergyState, scenario: DemoScenario): Energ
     gridExportW,
     gridW,
     homeW,
-    solarTodayKwh: prev.solarTodayKwh + (solarW / 1000) * (2 / 3600),
-    homeTodayKwh: prev.homeTodayKwh + (homeW / 1000) * (2 / 3600),
-    gridImportTodayKwh: prev.gridImportTodayKwh + (gridImportW / 1000) * (2 / 3600),
-    gridExportTodayKwh: prev.gridExportTodayKwh + (gridExportW / 1000) * (2 / 3600),
+    solarTodayKwh: (prev.solarTodayKwh ?? 0) + (solarW / 1000) * (2 / 3600),
+    homeTodayKwh: (prev.homeTodayKwh ?? 0) + (homeW / 1000) * (2 / 3600),
+    gridImportTodayKwh: (prev.gridImportTodayKwh ?? 0) + (gridImportW / 1000) * (2 / 3600),
+    gridExportTodayKwh: (prev.gridExportTodayKwh ?? 0) + (gridExportW / 1000) * (2 / 3600),
   };
 }
 

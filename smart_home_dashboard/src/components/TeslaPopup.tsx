@@ -214,8 +214,9 @@ export function TeslaPopup({
   onAction,
 }: TeslaPopupProps) {
   const isCharging = tesla.chargingState === 'Charging';
-  const mappedEntities = [
+  const mappedEntityList = [
     teslaConfig.battery_soc,
+    teslaConfig.range,
     teslaConfig.charger_connected,
     teslaConfig.charging_state,
     teslaConfig.charging_power,
@@ -225,7 +226,8 @@ export function TeslaPopup({
     teslaConfig.tpms_front_right,
     teslaConfig.tpms_rear_left,
     teslaConfig.tpms_rear_right,
-  ].join('\n');
+  ].filter(Boolean);
+  const mappedEntities = mappedEntityList.join('\n');
 
   const renderWheelCard = (label: string, pos: string, bar: number) => {
     const st = tpmsStatus(bar);
@@ -285,7 +287,10 @@ export function TeslaPopup({
           >
             {tesla.chargingPowerKw.toFixed(1)} kW
           </span>
-          <span className="control-sub">Battery {Math.round(tesla.batterySoc)}%</span>
+          <span className="control-sub">
+            Battery {Math.round(tesla.batterySoc)}%
+            {tesla.rangeKm !== null ? ` • ${Math.round(tesla.rangeKm)} km` : ''}
+          </span>
         </div>
         <div className="kpi-tile">
           <span className="kpi-label">Energy Added</span>
@@ -341,7 +346,7 @@ export function TeslaPopup({
 
       <div className="popup-section">
         <div className="popup-label-row">
-          <span>Mapped ESP32 Entities (10)</span>
+          <span>Mapped ESP32 Entities ({mappedEntityList.length})</span>
         </div>
         <pre className="config-code-box" style={{ maxHeight: 165 }}>{mappedEntities}</pre>
       </div>

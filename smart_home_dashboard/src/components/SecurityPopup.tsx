@@ -3,6 +3,7 @@ import { Activity, DoorOpen, Droplets, Shield, ShieldCheck, ShieldOff } from 'lu
 import { motion } from 'motion/react';
 import { AlarmMode, SecurityState } from '../types';
 import { Modal } from './Modal';
+import { LiveCameraImage } from './LiveCameraImage';
 import { formatSensorState } from './SecurityCard';
 import { RealisticGarageDoorIcon } from './RealisticIcons';
 
@@ -13,6 +14,7 @@ interface SecurityPopupProps {
   garageEntity: string;
   initialCameraId?: string | null;
   demoMode: boolean;
+  liveCameras: boolean;
   onToggleGarage: () => void;
   onSetAlarmMode: (mode: AlarmMode) => void;
   onToggleDemoSensor: (id: string) => void;
@@ -31,6 +33,7 @@ export function SecurityPopup({
   garageEntity,
   initialCameraId,
   demoMode,
+  liveCameras,
   onToggleGarage,
   onSetAlarmMode,
   onToggleDemoSensor,
@@ -80,7 +83,13 @@ export function SecurityPopup({
             ))}
           </div>
           <div className="camera-viewer-large">
-            <img src={activeCam.previewUrl} alt={`${activeCam.name} live view`} />
+            <LiveCameraImage
+              entityId={activeCam.entity_id}
+              fallbackUrl={activeCam.previewUrl}
+              alt={`${activeCam.name} live view`}
+              live={open && liveCameras && activeCam.online}
+              refreshMs={1500}
+            />
             <div className="camera-viewer-hud">
               <span className="camera-live-pill">
                 <span className="live-dot" />
@@ -92,32 +101,34 @@ export function SecurityPopup({
         </div>
       )}
 
-      <div className="popup-section">
-        <div className="popup-label-row">
-          <span>Alarm Mode</span>
+      {(security.hasAlarmEntity || demoMode) && (
+        <div className="popup-section">
+          <div className="popup-label-row">
+            <span>Alarm Mode</span>
+          </div>
+          <div className="segmented-glass-track">
+            {ALARM_MODES.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={`segmented-glass-btn ${security.alarmMode === id ? 'active' : ''}`}
+                onClick={() => onSetAlarmMode(id)}
+              >
+                {security.alarmMode === id && (
+                  <motion.span
+                    layoutId="alarmModePill"
+                    className="segmented-active-bg"
+                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                  />
+                )}
+                <span className="segmented-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <Icon size={13} /> {label}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="segmented-glass-track">
-          {ALARM_MODES.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              className={`segmented-glass-btn ${security.alarmMode === id ? 'active' : ''}`}
-              onClick={() => onSetAlarmMode(id)}
-            >
-              {security.alarmMode === id && (
-                <motion.span
-                  layoutId="alarmModePill"
-                  className="segmented-active-bg"
-                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                />
-              )}
-              <span className="segmented-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <Icon size={13} /> {label}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
 
       <div className="garage-popup-panel">
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>

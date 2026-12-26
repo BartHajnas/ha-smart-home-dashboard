@@ -52,12 +52,16 @@ export function EnergyPopup({
           <span className="kpi-value" style={{ color: '#fbbf24' }}>
             {formatPower(energy.solarW)}
           </span>
-          <span className="control-sub">Today: {energy.solarTodayKwh.toFixed(1)} kWh</span>
+          <span className="control-sub">
+            {energy.solarTodayKwh !== null ? `Today: ${energy.solarTodayKwh.toFixed(1)} kWh` : 'Live PV power'}
+          </span>
         </div>
         <div className="kpi-tile">
           <span className="kpi-label">House Usage</span>
           <span className="kpi-value">{formatPower(energy.homeW)}</span>
-          <span className="control-sub">Today: {energy.homeTodayKwh.toFixed(1)} kWh</span>
+          <span className="control-sub">
+            {energy.homeTodayKwh !== null ? `Today: ${energy.homeTodayKwh.toFixed(1)} kWh` : 'Live house load'}
+          </span>
         </div>
         <div className="kpi-tile">
           <span className="kpi-label">EcoFlow Battery Storage</span>
