@@ -1,0 +1,296 @@
+export type LightType = 'rgb' | 'warm' | 'ct';
+export type LightIconType = 'hob' | 'sink' | 'strip' | 'night' | 'ceiling';
+export type SwitchIconType = 'lava' | 'pump' | 'aroma' | 'charger' | 'tv';
+export type ApplianceIconType = 'washer' | 'dryer';
+export type SensorKind = 'door' | 'motion' | 'leak';
+export type ConnectionMode = 'supervisor' | 'external' | 'demo';
+export type DemoScenario = 'sunny' | 'evening' | 'battery' | 'night';
+
+export type GarageDoorState = 'closed' | 'opening' | 'open' | 'closing';
+export type AlarmMode = 'disarmed' | 'armed_home' | 'armed_away';
+export type HeatPumpMode = 'heating' | 'cooling' | 'eco' | 'off';
+export type ApplianceStatus = 'running' | 'done' | 'standby';
+
+export interface SubLightConfig {
+  id: string;
+  name: string;
+  entity_id: string;
+}
+
+export interface LightConfig {
+  id: string;
+  name: string;
+  entity_id: string;
+  type: LightType;
+  icon: LightIconType;
+  sub_lights?: SubLightConfig[];
+}
+
+export interface SwitchConfig {
+  id: string;
+  name: string;
+  entity_id: string;
+  icon: SwitchIconType;
+}
+
+export interface EnergyConfig {
+  house_image_url: string;
+  pv_power: string;
+  house_usage: string;
+  battery_soc: string;
+  battery_charging: string;
+  battery_discharging: string;
+  battery_temp: string;
+  grid_import: string;
+  grid_export: string;
+  solar_today: string;
+  home_today: string;
+  grid_import_today: string;
+  grid_export_today: string;
+}
+
+export interface TeslaConfig {
+  name: string;
+  subtitle: string;
+  image_url: string;
+  battery_soc: string;
+  range: string;
+  charging_state: string;
+  charger_connected: string;
+  charging_power: string;
+  energy_added: string;
+  parking_brake: string;
+  tpms_front_left: string;
+  tpms_front_right: string;
+  tpms_rear_left: string;
+  tpms_rear_right: string;
+  charge_limit: string;
+  inside_temp: string;
+  target_temp: string;
+  climate_entity: string;
+  lock_entity: string;
+  sentry_entity: string;
+  frunk_entity: string;
+  trunk_entity: string;
+}
+
+export interface CameraConfig {
+  id: string;
+  name: string;
+  entity_id: string;
+  preview_url: string;
+}
+
+export interface SensorConfig {
+  id: string;
+  name: string;
+  entity_id: string;
+  kind: SensorKind;
+}
+
+export interface SecurityConfig {
+  alarm_entity: string;
+  garage_entity: string;
+  cameras: CameraConfig[];
+  sensors: SensorConfig[];
+}
+
+export interface HeatingConfig {
+  name: string;
+  climate_entity: string;
+  indoor_temp: string;
+  outdoor_temp: string;
+  supply_temp: string;
+  return_temp: string;
+  dhw_temp: string;
+  dhw_target_entity: string;
+  power_entity: string;
+  cop_entity: string;
+}
+
+export interface ApplianceConfig {
+  id: string;
+  name: string;
+  icon: ApplianceIconType;
+  state_entity: string;
+  progress_entity: string;
+  remaining_entity: string;
+  power_entity: string;
+  program_entity: string;
+}
+
+export interface WaterConfig {
+  today_m3_entity: string;
+  leak_entity: string;
+}
+
+export interface PersonConfig {
+  name: string;
+  person_entity: string;
+  battery_level_entity: string;
+  battery_state_entity: string;
+}
+
+export interface DashboardConfig {
+  demo_mode: boolean;
+  title: string;
+  lights: LightConfig[];
+  switches: SwitchConfig[];
+  energy: EnergyConfig;
+  tesla: TeslaConfig;
+  security: SecurityConfig;
+  heating: HeatingConfig;
+  appliances: ApplianceConfig[];
+  water: WaterConfig;
+  person: PersonConfig;
+}
+
+export interface SubLightState {
+  id: string;
+  name: string;
+  entity_id: string;
+  isOn: boolean;
+}
+
+export interface LightState {
+  id: string;
+  name: string;
+  entity_id: string;
+  type: LightType;
+  icon: LightIconType;
+  isOn: boolean;
+  brightness: number; // 0..100
+  rgb: [number, number, number];
+  colorTempKelvin: number; // 2200..6500
+  subLights?: SubLightState[];
+}
+
+export interface SwitchState {
+  id: string;
+  name: string;
+  entity_id: string;
+  icon: SwitchIconType;
+  isOn: boolean;
+  lastChanged: number; // timestamp ms
+  autoOffMinutes: number | null;
+}
+
+export interface EnergyState {
+  houseImageUrl: string;
+  solarW: number; // sensor.pv_power (>= 0)
+  batteryChargingW: number; // sensor.ecoflow_charging (>= 0)
+  batteryDischargingW: number; // sensor.ef_discharge (>= 0)
+  batteryW: number; // net: charging - discharging
+  batterySoc: number; // sensor.ecoflow_battery (0..100)
+  batteryTempC: number; // sensor.ef_temp (°C)
+  gridImportW: number; // sensor.grid_import (>= 0)
+  gridExportW: number; // sensor.grid_export (>= 0)
+  gridW: number; // net: import - export
+  homeW: number; // sensor.house_usage (>= 0)
+  solarTodayKwh: number;
+  homeTodayKwh: number;
+  gridImportTodayKwh: number;
+  gridExportTodayKwh: number;
+}
+
+export type TeslaChargingState = 'Charging' | 'Complete' | 'Disconnected' | 'Stopped';
+
+export interface TeslaTpmsState {
+  fl: number;
+  fr: number;
+  rl: number;
+  rr: number;
+}
+
+export interface TeslaState {
+  name: string;
+  subtitle: string;
+  imageUrl: string;
+  batterySoc: number;
+  rangeKm: number;
+  chargingState: TeslaChargingState;
+  chargerConnected: boolean;
+  chargingPowerKw: number;
+  energyAddedKwh: number;
+  parkingBrakeOn: boolean;
+  tpms: TeslaTpmsState;
+  chargeLimit: number;
+  insideTempC: number;
+  targetTempC: number;
+  climateOn: boolean;
+  locked: boolean;
+  sentryOn: boolean;
+  frunkOpen: boolean;
+  trunkOpen: boolean;
+}
+
+export interface CameraState {
+  id: string;
+  name: string;
+  entity_id: string;
+  previewUrl: string;
+  online: boolean;
+}
+
+export interface SensorState {
+  id: string;
+  name: string;
+  entity_id: string;
+  kind: SensorKind;
+  triggered: boolean; // open for door, motion for motion, wet/leak for leak
+  lastChanged: number;
+}
+
+export interface SecurityState {
+  alarmMode: AlarmMode;
+  garageDoor: GarageDoorState;
+  cameras: CameraState[];
+  sensors: SensorState[];
+}
+
+export interface HeatingState {
+  name: string;
+  mode: HeatPumpMode;
+  indoorTempC: number;
+  targetTempC: number;
+  outdoorTempC: number;
+  supplyTempC: number;
+  returnTempC: number;
+  dhwTempC: number;
+  dhwTargetC: number;
+  dhwBoost: boolean;
+  powerW: number;
+  cop: number;
+}
+
+export interface ApplianceState {
+  id: string;
+  name: string;
+  icon: ApplianceIconType;
+  status: ApplianceStatus;
+  program: string;
+  phase: string;
+  progress: number; // 0..100
+  remainingMinutes: number;
+  powerW: number;
+}
+
+export interface WaterState {
+  todayM3: number;
+  todayLiters: number;
+  leakDetected: boolean;
+  entityId: string;
+  leakEntity: string;
+}
+
+export interface PersonState {
+  name: string;
+  location: string;
+  isHome: boolean;
+  batteryLevel: number;
+  batteryState: string;
+  isCharging: boolean;
+  personEntity: string;
+  batteryLevelEntity: string;
+  batteryStateEntity: string;
+}
