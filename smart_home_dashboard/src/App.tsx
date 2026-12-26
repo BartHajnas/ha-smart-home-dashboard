@@ -153,6 +153,7 @@ export default function App() {
           <div className="span-security">
             <SecurityCard
               security={security}
+              demoMode={demoMode}
               liveCameras={!demoMode && haConnected}
               onOpenPopup={(camId) => {
                 setSecurityCamId(camId || null);

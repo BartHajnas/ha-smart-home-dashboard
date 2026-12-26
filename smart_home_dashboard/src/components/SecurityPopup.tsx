@@ -3,7 +3,7 @@ import { Activity, DoorOpen, Droplets, Shield, ShieldCheck, ShieldOff } from 'lu
 import { motion } from 'motion/react';
 import { AlarmMode, SecurityState } from '../types';
 import { Modal } from './Modal';
-import { LiveCameraImage } from './LiveCameraImage';
+import { CameraFeedStatus, LiveCameraImage } from './LiveCameraImage';
 import { formatSensorState } from './SecurityCard';
 import { RealisticGarageDoorIcon } from './RealisticIcons';
 
@@ -39,6 +39,7 @@ export function SecurityPopup({
   onToggleDemoSensor,
 }: SecurityPopupProps) {
   const [activeCamId, setActiveCamId] = useState<string>(initialCameraId || security.cameras[0]?.id || '');
+  const [feedStatus, setFeedStatus] = useState<CameraFeedStatus>(demoMode ? 'demo' : 'connecting');
 
   useEffect(() => {
     if (!open) return;
@@ -52,6 +53,20 @@ export function SecurityPopup({
   const activeCam = security.cameras.find((c) => c.id === activeCamId) || security.cameras[0];
   const isBusy = security.garageDoor === 'opening' || security.garageDoor === 'closing';
   const timeStamp = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const effectiveStatus: CameraFeedStatus = demoMode
+    ? 'demo'
+    : !activeCam?.online
+      ? 'offline'
+      : feedStatus;
+  const statusLabel =
+    effectiveStatus === 'demo'
+      ? 'DEMO'
+      : effectiveStatus === 'live'
+        ? 'LIVE'
+        : effectiveStatus === 'connecting'
+          ? 'CONNECTING'
+          : 'OFFLINE';
+  const statusClass = effectiveStatus === 'live' ? '' : effectiveStatus;
 
   return (
     <Modal
@@ -88,12 +103,15 @@ export function SecurityPopup({
               fallbackUrl={activeCam.previewUrl}
               alt={`${activeCam.name} live view`}
               live={open && liveCameras && activeCam.online}
+              demoMode={demoMode}
+              online={activeCam.online}
               refreshMs={1500}
+              onStatusChange={setFeedStatus}
             />
             <div className="camera-viewer-hud">
-              <span className="camera-live-pill">
-                <span className="live-dot" />
-                LIVE • {activeCam.name} ({activeCam.entity_id})
+              <span className={`camera-live-pill ${statusClass}`.trim()}>
+                <span className={`live-dot ${statusClass}`.trim()} />
+                {statusLabel} • {activeCam.name} ({activeCam.entity_id})
               </span>
               <span className="camera-timestamp">{timeStamp}</span>
             </div>

@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Activity, ArrowUpRight, DoorOpen, Droplets, ShieldAlert, ShieldCheck, ShieldOff, Video } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SecurityState, SensorState } from '../types';
 import { LiquidCard } from './LiquidCard';
-import { LiveCameraImage } from './LiveCameraImage';
+import { CameraFeedStatus, LiveCameraImage } from './LiveCameraImage';
 import { RealisticGarageDoorIcon } from './RealisticIcons';
 
 export function formatSensorState(sensor: SensorState): string {
@@ -21,12 +22,14 @@ export function shortSensorLabel(name: string): string {
 
 interface SecurityCardProps {
   security: SecurityState;
+  demoMode: boolean;
   liveCameras: boolean;
   onOpenPopup: (cameraId?: string) => void;
   onToggleGarage: () => void;
 }
 
-export function SecurityCard({ security, liveCameras, onOpenPopup, onToggleGarage }: SecurityCardProps) {
+export function SecurityCard({ security, demoMode, liveCameras, onOpenPopup, onToggleGarage }: SecurityCardProps) {
+  const [camStatuses, setCamStatuses] = useState<Record<string, CameraFeedStatus>>({});
   const triggeredCount = security.sensors.filter((s) => s.triggered).length;
   const garageActive = security.garageDoor === 'open' || security.garageDoor === 'opening' || security.garageDoor === 'closing';
   const garageMoving = security.garageDoor === 'opening' || security.garageDoor === 'closing';
@@ -89,36 +92,58 @@ export function SecurityCard({ security, liveCameras, onOpenPopup, onToggleGarag
 
       {/* Camera Feeds */}
       <div className="camera-grid-2">
-        {security.cameras.map((cam) => (
-          <motion.button
-            key={cam.id}
-            type="button"
-            whileTap={{ scale: 0.97 }}
-            className="camera-tile"
-            onClick={() => onOpenPopup(cam.id)}
-            aria-label={`Open ${cam.name} camera`}
-          >
-            <LiveCameraImage
-              entityId={cam.entity_id}
-              fallbackUrl={cam.previewUrl}
-              alt={`${cam.name} camera feed`}
-              className="camera-thumb"
-              live={liveCameras && cam.online}
-              refreshMs={5000}
-            />
-            <div className="camera-scan-sheen" aria-hidden="true" />
-            <div className="camera-overlay">
-              <span className="camera-live-pill">
-                <span className="live-dot" />
-                LIVE
-              </span>
-              <span className="camera-name-tag">
-                <Video size={11} />
-                {cam.name}
-              </span>
-            </div>
-          </motion.button>
-        ))}
+        {security.cameras.map((cam) => {
+          const status: CameraFeedStatus = demoMode
+            ? 'demo'
+            : !cam.online
+              ? 'offline'
+              : camStatuses[cam.id] || 'connecting';
+          const pillLabel =
+            status === 'demo'
+              ? 'DEMO'
+              : status === 'live'
+                ? 'LIVE'
+                : status === 'connecting'
+                  ? 'CONNECTING'
+                  : 'OFFLINE';
+          const pillClass = status === 'live' ? '' : status;
+
+          return (
+            <motion.button
+              key={cam.id}
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              className="camera-tile"
+              onClick={() => onOpenPopup(cam.id)}
+              aria-label={`Open ${cam.name} camera`}
+            >
+              <LiveCameraImage
+                entityId={cam.entity_id}
+                fallbackUrl={cam.previewUrl}
+                alt={`${cam.name} camera feed`}
+                className="camera-thumb"
+                live={liveCameras && cam.online}
+                demoMode={demoMode}
+                online={cam.online}
+                refreshMs={4000}
+                onStatusChange={(nextStatus) => {
+                  setCamStatuses((prev) => (prev[cam.id] === nextStatus ? prev : { ...prev, [cam.id]: nextStatus }));
+                }}
+              />
+              <div className="camera-scan-sheen" aria-hidden="true" />
+              <div className="camera-overlay">
+                <span className={`camera-live-pill ${pillClass}`.trim()}>
+                  <span className={`live-dot ${pillClass}`.trim()} />
+                  {pillLabel}
+                </span>
+                <span className="camera-name-tag">
+                  <Video size={11} />
+                  {cam.name}
+                </span>
+              </div>
+            </motion.button>
+          );
+        })}
       </div>
 
       {/* Architectural Garage Door + 6 Real Sensors */}

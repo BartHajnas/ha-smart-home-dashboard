@@ -89,6 +89,12 @@ function getConnectionInfo() {
   };
 }
 
+function buildHaApiUrl(httpBase, apiPath) {
+  const normalizedBase = String(httpBase || '').replace(/\/+$/, '');
+  const normalizedPath = String(apiPath || '').startsWith('/') ? apiPath : `/${apiPath}`;
+  return new URL(`${normalizedBase}${normalizedPath}`);
+}
+
 const app = express();
 app.disable('x-powered-by');
 
@@ -143,7 +149,7 @@ app.get('/api/camera/:entityId', (req, res) => {
 
   let targetUrl;
   try {
-    targetUrl = new URL(`/api/camera_proxy/${encodeURIComponent(entityId)}`, conn.httpBase);
+    targetUrl = buildHaApiUrl(conn.httpBase, `/api/camera_proxy/${encodeURIComponent(entityId)}`);
   } catch {
     res.status(500).json({ error: 'Invalid HA base URL' });
     return;
@@ -156,11 +162,12 @@ app.get('/api/camera/:entityId', (req, res) => {
       headers: {
         Authorization: `Bearer ${conn.token}`,
       },
-      timeout: 8000,
+      timeout: 15000,
     },
     (upstreamRes) => {
       if (upstreamRes.statusCode !== 200) {
         const status = upstreamRes.statusCode || 502;
+        console.warn(`[api/camera] Upstream returned HTTP ${status} for ${entityId} (${targetUrl.href})`);
         upstreamRes.resume();
         if (!res.headersSent) {
           res.status(502).json({ error: 'Camera upstream error', status });

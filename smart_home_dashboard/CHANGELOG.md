@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+- Fixed Supervisor camera proxy URL construction (`buildHaApiUrl`) so `/api/camera_proxy/:entityId` preserves the `/core` path prefix under `http://supervisor/core` instead of hitting `http://supervisor/api/camera_proxy/...` (404), and added upstream HTTP status logging plus a 15s snapshot timeout.
+- Replaced overlapping `setInterval` polling in `LiveCameraImage` with chained `setTimeout` scheduling so slow camera snapshots are never cancelled mid-flight.
+- Added honest `LIVE`, `CONNECTING`, `OFFLINE`, and `DEMO` status pills and a dark Liquid Glass offline placeholder instead of showing static stock demo photos when a live camera is unavailable.
+
 ## 0.5.0
 - Added authenticated `/api/camera/:entityId` proxy endpoint using native Node HTTP/HTTPS for live Home Assistant camera snapshots (`camera.front`, `camera.foscam_garden`) with zero-flicker preloaded polling.
 - Updated `default-config.json` and `config.yaml` with verified live HA entities: Dryer (`sensor.tasmota_energy_power` + `sensor.tasmota_energy_today`), Washer (`sensor.pralka_energy_today`), Altherma (`leaving_water_temperature`, `tank_temperature`, `water_heater.altherma`, daily kWh), Tesla (`sensor.tesla_esp32_range`), Bedroom light group, Bathroom Fan (`switch.tasmota`), and Water Meter live flow & monthly totals.
