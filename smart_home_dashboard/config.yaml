@@ -1,6 +1,6 @@
 name: "Smart Home Dashboard"
 description: "Apple Liquid Glass Home Assistant dashboard for wall-mounted iPad Pro & mobile with Energy Flow (New House 758 G1), Tesla Model Y ESP32, Live Cameras, Security, Altherma Heat Pump, Appliances & Water."
-version: "0.5.3"
+version: "0.5.4"
 slug: "smart_home_dashboard"
 url: "https://github.com/BartHajnas/ha-smart-home-dashboard"
 arch:
@@ -94,6 +94,12 @@ options:
     home_today: ""
     grid_import_today: ""
     grid_export_today: ""
+    forecast_today: "sensor.energy_production_today"
+    forecast_tomorrow: "sensor.energy_production_tomorrow"
+    co2_intensity: "sensor.electricity_maps_co2_intensity"
+    battery_soh: "sensor.home_ecoflow_stream_ac_5000_0325_battery_soh"
+    battery_cycles: "sensor.home_ecoflow_stream_ac_5000_0325_battery_cycles"
+    backup_reserve: "sensor.home_ecoflow_stream_ac_5000_0325_backup_reserve"
   tesla:
     name: "Model Y"
     subtitle: "2026 Standard • Stealth Gray"
@@ -105,6 +111,8 @@ options:
     charging_power: "sensor.tesla_esp32_charger_power"
     energy_added: "sensor.tesla_esp32_energy_added"
     parking_brake: "binary_sensor.tesla_esp32_parking_brake"
+    time_to_full: "sensor.tesla_esp32_time_to_full"
+    charging_rate: "sensor.tesla_esp32_charging_rate"
     tpms_front_left: "sensor.tesla_esp32_tpms_front_left"
     tpms_front_right: "sensor.tesla_esp32_tpms_front_right"
     tpms_rear_left: "sensor.tesla_esp32_tpms_rear_left"
@@ -167,6 +175,23 @@ options:
     cop_entity: ""
     daily_energy_entity: "sensor.altherma_climatecontrol_heating_daily_electrical_consumption"
     dhw_daily_energy_entity: "sensor.altherma_domestichotwatertank_heating_daily_electrical_consumption"
+    rooms:
+      - id: "amelia"
+        name: "Amelia"
+        temp_entity: "sensor.bthome_sensor_8737_temperature"
+        humidity_entity: "sensor.bthome_sensor_8737_humidity"
+      - id: "guest"
+        name: "Guest"
+        temp_entity: "sensor.bthome_sensor_475c_temperature"
+        humidity_entity: "sensor.bthome_sensor_475c_humidity"
+      - id: "room_1"
+        name: "Room 1"
+        temp_entity: "sensor.bthome_sensor_1dce_temperature"
+        humidity_entity: "sensor.bthome_sensor_1dce_humidity"
+      - id: "room_2"
+        name: "Room 2"
+        temp_entity: "sensor.bthome_sensor_b364_temperature"
+        humidity_entity: "sensor.bthome_sensor_b364_humidity"
   appliances:
     - id: "washer"
       name: "Washing Machine"
@@ -196,4 +221,22 @@ options:
     person_entity: "person.mrjelly"
     battery_level_entity: "sensor.bart_hajnass_iphone_battery_level"
     battery_state_entity: "sensor.bart_hajnass_iphone_battery_state"
+  moon:
+    phase_entity: "sensor.moon_phase"
+  weather:
+    entity_id: "weather.forecast_home"
+  kiosk:
+    popup_idle_seconds: 45
+    night_dim_enabled: true
+    night_start_hour: 22
+    night_end_hour: 6
+    night_dim_opacity: 0.45
+    motion_sleep_enabled: true
+    motion_sleep_seconds: 180
+    motion_entities:
+      - "binary_sensor.ipad_camera_motion"
+      - "binary_sensor.kitchen_led_entry_motion_sensor"
+      - "binary_sensor.kitchen_led_motion_sensor_kitchen"
+      - "binary_sensor.kitchen_led_living_room_motion_sensor_1"
+      - "binary_sensor.kitchen_led_living_room_motion_sensor_2"
 schema: false

@@ -500,55 +500,59 @@ export function RealisticSwitchIcon({
     );
   }
 
-  // 4. CHARGER — Sleek modern wallbox / fast charger with animated cascading emerald energy bars + glowing bolt
+  // 4. CHARGER — Sleek 3D circular fast-charger emblem with orbital emerald charge arc + centered bolt
   if (icon === 'charger') {
     return (
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
         <defs>
-          <linearGradient id={`box-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#334155" />
-            <stop offset="50%" stopColor="#1e293b" />
-            <stop offset="100%" stopColor="#090d16" />
-          </linearGradient>
+          <radialGradient id={`chgDisc-${uid}`} cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#1e293b" />
+            <stop offset="100%" stopColor="#070b12" />
+          </radialGradient>
           <linearGradient id={`bolt-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#a7f3d0" />
-            <stop offset="50%" stopColor="#34d399" />
+            <stop offset="0%" stopColor="#d1fae5" />
+            <stop offset="45%" stopColor="#34d399" />
             <stop offset="100%" stopColor="#059669" />
           </linearGradient>
           <radialGradient id={`chgGlow-${uid}`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#10b981" stopOpacity="0.5" />
+            <stop offset="0%" stopColor="#10b981" stopOpacity="0.45" />
             <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
           </radialGradient>
         </defs>
 
-        {isOn && <circle cx="24" cy="24" r="20" fill={`url(#chgGlow-${uid})`} className="anim-soft-pulse" />}
+        {isOn && <circle cx="24" cy="24" r="21" fill={`url(#chgGlow-${uid})`} />}
 
-        {/* Side charging cable curve */}
-        <path d="M35 20 C41 20 42 26 40 33 C39 36 37 37 35 37" stroke={isOn ? '#34d399' : '#475569'} strokeWidth="2.4" strokeLinecap="round" fill="none" />
-
-        {/* Wallbox body */}
-        <rect
-          x="11"
-          y="7"
-          width="24"
-          height="34"
-          rx="6"
-          fill={`url(#box-${uid})`}
-          stroke={isOn ? 'rgba(52, 211, 153, 0.55)' : 'rgba(255, 255, 255, 0.16)'}
-          strokeWidth="1.2"
+        {/* Sleek circular metallic charger housing */}
+        <circle
+          cx="24"
+          cy="24"
+          r="16.5"
+          fill={`url(#chgDisc-${uid})`}
+          stroke={isOn ? 'rgba(52, 211, 153, 0.36)' : 'rgba(255, 255, 255, 0.14)'}
+          strokeWidth="1.4"
         />
-        {/* Inner obsidian glass panel */}
-        <rect x="14.5" y="10.5" width="17" height="27" rx="3.5" fill="#060a12" />
 
-        {/* Cascading LED charge bars */}
-        <rect x="17.5" y="32.5" width="11" height="2.2" rx="1.1" fill={isOn ? '#10b981' : '#334155'} className={isOn ? 'anim-bar-1' : undefined} />
-        <rect x="17.5" y="29" width="11" height="2.2" rx="1.1" fill={isOn ? '#34d399' : '#334155'} className={isOn ? 'anim-bar-2' : undefined} />
+        {/* Animated orbital charging progress arc */}
+        <g
+          className={isOn ? 'anim-spin-slow' : undefined}
+          style={{ transformOrigin: '24px 24px', transformBox: 'view-box', animationDuration: '5.5s' }}
+        >
+          <circle
+            cx="24"
+            cy="24"
+            r="14"
+            stroke={isOn ? '#34d399' : '#334155'}
+            strokeWidth="2.1"
+            strokeDasharray={isOn ? '44 44' : '88'}
+            strokeLinecap="round"
+            opacity={isOn ? 0.92 : 0.45}
+          />
+        </g>
 
-        {/* High-energy luminous lightning bolt */}
+        {/* Crisp centered 3D lightning bolt */}
         <path
-          d="M25.2 13 L18.5 21.8 H23 L21.2 27.5 L28 18.6 H23.5 Z"
+          d="M26.4 12.8 L17.6 24.4 H23.4 L21.2 35.2 L30.4 23.2 H24.4 Z"
           fill={isOn ? `url(#bolt-${uid})` : '#475569'}
-          className={isOn ? 'anim-soft-pulse' : undefined}
         />
       </svg>
     );

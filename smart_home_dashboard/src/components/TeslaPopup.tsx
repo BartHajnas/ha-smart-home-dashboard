@@ -222,6 +222,8 @@ export function TeslaPopup({
     teslaConfig.charging_power,
     teslaConfig.energy_added,
     teslaConfig.parking_brake,
+    teslaConfig.time_to_full,
+    teslaConfig.charging_rate,
     teslaConfig.tpms_front_left,
     teslaConfig.tpms_front_right,
     teslaConfig.tpms_rear_left,
@@ -267,7 +269,7 @@ export function TeslaPopup({
         </div>
       </div>
 
-      {/* 2x2 Live ESP32 Telemetry KPIs */}
+      {/* Live ESP32 Telemetry KPIs */}
       <div className="kpi-grid-2">
         <div className="kpi-tile">
           <span className="kpi-label">Charger Status</span>
@@ -280,12 +282,13 @@ export function TeslaPopup({
           <span className="control-sub">{tesla.chargingState}</span>
         </div>
         <div className="kpi-tile">
-          <span className="kpi-label">Charger Power</span>
+          <span className="kpi-label">Charger Power &amp; Rate</span>
           <span
             className="kpi-value"
             style={{ fontSize: '1.05rem', color: isCharging ? '#34d399' : '#f8fafc' }}
           >
             {tesla.chargingPowerKw.toFixed(1)} kW
+            {tesla.chargingRateKmh !== null ? ` • ${Math.round(tesla.chargingRateKmh)} km/h` : ''}
           </span>
           <span className="control-sub">
             Battery {Math.round(tesla.batterySoc)}%
@@ -293,9 +296,10 @@ export function TeslaPopup({
           </span>
         </div>
         <div className="kpi-tile">
-          <span className="kpi-label">Energy Added</span>
+          <span className="kpi-label">Energy Added / Time to Full</span>
           <span className="kpi-value" style={{ fontSize: '1.05rem', color: '#6ee7b7' }}>
             +{tesla.energyAddedKwh.toFixed(2)} kWh
+            {tesla.timeToFullHours !== null ? ` • ${tesla.timeToFullHours.toFixed(1)} h` : ''}
           </span>
           <span className="control-sub">Current Session</span>
         </div>

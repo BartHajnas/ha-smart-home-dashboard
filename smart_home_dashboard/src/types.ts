@@ -47,6 +47,12 @@ export interface EnergyConfig {
   home_today: string;
   grid_import_today: string;
   grid_export_today: string;
+  forecast_today?: string;
+  forecast_tomorrow?: string;
+  co2_intensity?: string;
+  battery_soh?: string;
+  battery_cycles?: string;
+  backup_reserve?: string;
 }
 
 export interface TeslaConfig {
@@ -60,6 +66,8 @@ export interface TeslaConfig {
   charging_power: string;
   energy_added: string;
   parking_brake: string;
+  time_to_full?: string;
+  charging_rate?: string;
   tpms_front_left: string;
   tpms_front_right: string;
   tpms_rear_left: string;
@@ -95,6 +103,13 @@ export interface SecurityConfig {
   sensors: SensorConfig[];
 }
 
+export interface RoomClimateConfig {
+  id: string;
+  name: string;
+  temp_entity: string;
+  humidity_entity: string;
+}
+
 export interface HeatingConfig {
   name: string;
   climate_entity: string;
@@ -108,6 +123,7 @@ export interface HeatingConfig {
   cop_entity: string;
   daily_energy_entity?: string;
   dhw_daily_energy_entity?: string;
+  rooms?: RoomClimateConfig[];
 }
 
 export interface ApplianceConfig {
@@ -136,6 +152,47 @@ export interface PersonConfig {
   battery_state_entity: string;
 }
 
+export type MoonPhaseId =
+  | 'new_moon'
+  | 'waxing_crescent'
+  | 'first_quarter'
+  | 'waxing_gibbous'
+  | 'full_moon'
+  | 'waning_gibbous'
+  | 'last_quarter'
+  | 'waning_crescent';
+
+export interface MoonConfig {
+  phase_entity: string;
+}
+
+export type WeatherCondition =
+  | 'sunny'
+  | 'partlycloudy'
+  | 'cloudy'
+  | 'rainy'
+  | 'pouring'
+  | 'snowy'
+  | 'lightning'
+  | 'clear-night'
+  | 'fog'
+  | 'windy';
+
+export interface WeatherConfig {
+  entity_id: string;
+}
+
+export interface KioskConfig {
+  popup_idle_seconds: number;
+  night_dim_enabled: boolean;
+  night_start_hour: number;
+  night_end_hour: number;
+  night_dim_opacity: number;
+  motion_sleep_enabled: boolean;
+  motion_sleep_seconds: number;
+  motion_entities: string[];
+}
+
 export interface DashboardConfig {
   demo_mode: boolean;
   title: string;
@@ -148,6 +205,9 @@ export interface DashboardConfig {
   appliances: ApplianceConfig[];
   water: WaterConfig;
   person: PersonConfig;
+  moon?: MoonConfig;
+  weather?: WeatherConfig;
+  kiosk?: KioskConfig;
 }
 
 export interface SubLightState {
@@ -196,6 +256,12 @@ export interface EnergyState {
   homeTodayKwh: number | null;
   gridImportTodayKwh: number | null;
   gridExportTodayKwh: number | null;
+  forecastTodayKwh?: number | null;
+  forecastTomorrowKwh?: number | null;
+  co2Intensity?: number | null;
+  batterySoh?: number | null;
+  batteryCycles?: number | null;
+  backupReservePct?: number | null;
 }
 
 export type TeslaChargingState = 'Charging' | 'Complete' | 'Disconnected' | 'Stopped';
@@ -218,6 +284,8 @@ export interface TeslaState {
   chargingPowerKw: number;
   energyAddedKwh: number;
   parkingBrakeOn: boolean;
+  timeToFullHours: number | null;
+  chargingRateKmh: number | null;
   tpms: TeslaTpmsState;
   chargeLimit: number | null;
   insideTempC: number;
@@ -254,6 +322,13 @@ export interface SecurityState {
   sensors: SensorState[];
 }
 
+export interface RoomClimateState {
+  id: string;
+  name: string;
+  tempC: number | null;
+  humidity: number | null;
+}
+
 export interface HeatingState {
   name: string;
   mode: HeatPumpMode;
@@ -270,6 +345,7 @@ export interface HeatingState {
   cop: number | null;
   dailyEnergyKwh: number | null;
   dhwDailyEnergyKwh: number | null;
+  rooms?: RoomClimateState[];
 }
 
 export interface ApplianceState {
@@ -306,4 +382,21 @@ export interface PersonState {
   personEntity: string;
   batteryLevelEntity: string;
   batteryStateEntity: string;
+}
+
+export interface MoonState {
+  phase: MoonPhaseId;
+  label: string;
+  illuminationPct: number;
+  entityId: string;
+}
+
+export interface WeatherState {
+  condition: WeatherCondition;
+  label: string;
+  tempC: number;
+  humidity: number | null;
+  windSpeedKmh: number | null;
+  pressureHpa: number | null;
+  entityId: string;
 }

@@ -9,6 +9,12 @@ interface ConfigInfoPopupProps {
   demoMode: boolean;
   haConnected: boolean;
   onToggleDemoMode: () => void;
+  nightDimEnabled: boolean;
+  motionSleepEnabled: boolean;
+  onToggleNightDim: () => void;
+  onToggleMotionSleep: () => void;
+  onTestNightDim: () => void;
+  onTestSleep: () => void;
 }
 
 export function ConfigInfoPopup({
@@ -19,13 +25,19 @@ export function ConfigInfoPopup({
   demoMode,
   haConnected,
   onToggleDemoMode,
+  nightDimEnabled,
+  motionSleepEnabled,
+  onToggleNightDim,
+  onToggleMotionSleep,
+  onTestNightDim,
+  onTestSleep,
 }: ConfigInfoPopupProps) {
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Connection & Entity Mapping"
-      subtitle="Home Assistant Add-on Ingress configuration (v0.5.3)"
+      subtitle="Home Assistant Add-on Ingress configuration (v0.5.4)"
       wide
     >
       <div className="kpi-grid-2">
@@ -69,12 +81,54 @@ export function ConfigInfoPopup({
 
       <div className="popup-section">
         <div className="popup-label-row">
+          <span>Wall-Tablet Kiosk &amp; Screen</span>
+          <span className="popup-hint">Popup auto-close: {config.kiosk?.popup_idle_seconds ?? 45}s</span>
+        </div>
+        <div className="kiosk-controls-grid">
+          <button
+            type="button"
+            className={`mini-action-btn ${nightDimEnabled ? 'is-active' : ''}`}
+            onClick={onToggleNightDim}
+          >
+            Night Dimmer: {nightDimEnabled ? 'ON' : 'OFF'}
+          </button>
+          <button
+            type="button"
+            className={`mini-action-btn ${motionSleepEnabled ? 'is-active' : ''}`}
+            onClick={onToggleMotionSleep}
+          >
+            PIR Motion Sleep: {motionSleepEnabled ? 'ON' : 'OFF'}
+          </button>
+          <button
+            type="button"
+            id="test-night-dim-btn"
+            className="mini-action-btn"
+            onClick={onTestNightDim}
+          >
+            Preview Night Dim
+          </button>
+          <button
+            type="button"
+            id="test-sleep-screen-btn"
+            className="mini-action-btn"
+            onClick={onTestSleep}
+          >
+            Test Black Sleep
+          </button>
+        </div>
+      </div>
+
+      <div className="popup-section">
+        <div className="popup-label-row">
           <span>Active Entity Mapping (config.yaml / options.json)</span>
         </div>
         <pre className="config-code-box">
           {JSON.stringify(
             {
               person: config.person,
+              moon: config.moon,
+              weather: config.weather,
+              kiosk: config.kiosk,
               energy: config.energy,
               security: config.security,
               heating: config.heating,

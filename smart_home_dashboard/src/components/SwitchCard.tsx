@@ -85,7 +85,7 @@ export const SwitchCard = memo(function SwitchCard({ item, index, onToggle, onOp
           className="control-icon-wrap"
           style={item.isOn ? { boxShadow: `0 0 26px -5px ${accent}` } : undefined}
         >
-          <RealisticSwitchIcon icon={item.icon} isOn={item.isOn} size={38} />
+          <RealisticSwitchIcon icon={item.icon} isOn={item.isOn} size={42} />
         </div>
 
         <div className="tile-info-col">

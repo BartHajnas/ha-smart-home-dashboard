@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.4
+- Added **Moon Phase** (`sensor.moon_phase`) and **Mini-Weather** (`weather.forecast_home`) Liquid Glass capsules in the top header with animated zero-filter SVG icons and detail popups.
+- Rebuilt the Bento grid on a unified **20-column** layout (`12/8`, `8/6/6`, `5 × 4`) so all vertical section dividers align within `0.0–0.4 px` on iPad Pro.
+- Redesigned the **Charger** switch icon as a single sleek 3D circular fast-charge emblem and gently enlarged icons across cards (`42px–48px`).
+- Added **Garage Door 1s hold-to-toggle** protection, **Smart Alerts** strip (0 px when clear), **45s popup idle auto-close**, **Night Dimmer**, and **PIR + iPad Camera Motion Sleep** (`binary_sensor.ipad_camera_motion` + 4 PIR sensors).
+- Added `/api/camera_stream/:entityId` **MJPEG Stream / 1s Snapshots** toggle in the Security camera popup and dark Liquid Glass styling for `.mini-action-btn`.
+- Wired real HA entities in popups: **PV Forecast Today/Tomorrow, Grid CO₂, EcoFlow SoH/Cycles/Reserve** (`EnergyPopup`), **BTHome Room Sensors** (`HeatingPopup`), and **Tesla Time to Full & Charge Rate** (`TeslaPopup`).
+
 ## 0.5.3
 - Stabilized all dashboard card callbacks in `App.tsx` with `useCallback` and updated `LightCard`/`SwitchCard` callback signatures so `React.memo` prevents unnecessary re-renders when unrelated state or the header clock updates.
 - Removed the remaining main-screen SVG `<feGaussianBlur>` filter from `EnergyFlowCard.tsx` (`FiberCometConduit`) and replaced it with a zero-filter layered optical bloom for consistent WebKit/iPadOS GPU stability.

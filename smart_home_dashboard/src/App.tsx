@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { useSmartHome } from './hooks/useSmartHome';
 import { LightCard } from './components/LightCard';
@@ -17,6 +17,9 @@ import { AppliancesPanel } from './components/ApplianceCard';
 import { AppliancePopup, WaterPopup } from './components/AppliancePopup';
 import { ConfigInfoPopup } from './components/ConfigInfoPopup';
 import { PersonHeaderPill, PersonPopup } from './components/PersonHeaderPill';
+import { MoonPhasePill, MoonPhasePopup } from './components/MoonPhasePill';
+import { WeatherHeaderPill, WeatherPopup } from './components/WeatherHeaderPill';
+import { SmartAlert, SmartAlertsBar } from './components/SmartAlertsBar';
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -58,6 +61,12 @@ export default function App() {
     person,
     toggleDemoPersonHome,
     toggleDemoPhoneCharging,
+    moon,
+    cycleDemoMoonPhase,
+    weather,
+    cycleDemoWeatherCondition,
+    lastMotionAt,
+    anyMotionActive,
   } = useSmartHome();
 
   const now = useClock();
@@ -74,7 +83,110 @@ export default function App() {
   const [securityCamId, setSecurityCamId] = useState<string | null>(null);
   const [heatingPopupOpen, setHeatingPopupOpen] = useState(false);
   const [personPopupOpen, setPersonPopupOpen] = useState(false);
+  const [moonPopupOpen, setMoonPopupOpen] = useState(false);
+  const [weatherPopupOpen, setWeatherPopupOpen] = useState(false);
   const [configPopupOpen, setConfigPopupOpen] = useState(false);
+
+  const [dismissedAlertIds, setDismissedAlertIds] = useState<Record<string, boolean>>({});
+  const [nightDimEnabled, setNightDimEnabled] = useState<boolean>(true);
+  const [motionSleepEnabled, setMotionSleepEnabled] = useState<boolean>(true);
+  const [forceNightDim, setForceNightDim] = useState<boolean>(false);
+  const [forceSleep, setForceSleep] = useState<boolean>(false);
+  const [lastActivityAt, setLastActivityAt] = useState<number>(() => Date.now());
+  const [idleTick, setIdleTick] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    if (config.kiosk) {
+      setNightDimEnabled(config.kiosk.night_dim_enabled ?? true);
+      setMotionSleepEnabled(config.kiosk.motion_sleep_enabled ?? true);
+    }
+  }, [config.kiosk]);
+
+  // Wake screen and reset inactivity when PIR motion triggers
+  useEffect(() => {
+    if (lastMotionAt > 0) {
+      setLastActivityAt(Date.now());
+      setForceSleep(false);
+      setForceNightDim(false);
+    }
+  }, [lastMotionAt]);
+
+  // Global touch/pointer/keyboard wake & activity tracker
+  useEffect(() => {
+    const markActive = () => {
+      setLastActivityAt(Date.now());
+      setForceNightDim(false);
+    };
+    window.addEventListener('pointerdown', markActive, { passive: true });
+    window.addEventListener('keydown', markActive, { passive: true });
+    const interval = window.setInterval(() => setIdleTick(Date.now()), 5000);
+    return () => {
+      window.removeEventListener('pointerdown', markActive);
+      window.removeEventListener('keydown', markActive);
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  const anyPopupOpen = Boolean(
+    activeLightId ||
+      activeSwitchId ||
+      activeApplianceId ||
+      waterPopupOpen ||
+      energyPopupOpen ||
+      teslaPopupOpen ||
+      securityPopupOpen ||
+      heatingPopupOpen ||
+      personPopupOpen ||
+      moonPopupOpen ||
+      weatherPopupOpen ||
+      configPopupOpen
+  );
+
+  // Auto-close any open popup after configured idle timeout (default 45s)
+  const popupIdleMs = Math.max(15, config.kiosk?.popup_idle_seconds ?? 45) * 1000;
+  useEffect(() => {
+    if (!anyPopupOpen) return;
+    let timer = window.setTimeout(() => {
+      setActiveLightId(null);
+      setActiveSwitchId(null);
+      setActiveApplianceId(null);
+      setWaterPopupOpen(false);
+      setEnergyPopupOpen(false);
+      setTeslaPopupOpen(false);
+      setSecurityPopupOpen(false);
+      setHeatingPopupOpen(false);
+      setPersonPopupOpen(false);
+      setMoonPopupOpen(false);
+      setWeatherPopupOpen(false);
+      setConfigPopupOpen(false);
+    }, popupIdleMs);
+
+    const resetTimer = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setActiveLightId(null);
+        setActiveSwitchId(null);
+        setActiveApplianceId(null);
+        setWaterPopupOpen(false);
+        setEnergyPopupOpen(false);
+        setTeslaPopupOpen(false);
+        setSecurityPopupOpen(false);
+        setHeatingPopupOpen(false);
+        setPersonPopupOpen(false);
+        setMoonPopupOpen(false);
+        setWeatherPopupOpen(false);
+        setConfigPopupOpen(false);
+      }, popupIdleMs);
+    };
+
+    window.addEventListener('pointerdown', resetTimer, { passive: true });
+    window.addEventListener('keydown', resetTimer, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', resetTimer);
+      window.removeEventListener('keydown', resetTimer);
+    };
+  }, [anyPopupOpen, popupIdleMs]);
 
   const openEnergyPopup = useCallback(() => setEnergyPopupOpen(true), []);
   const openTeslaPopup = useCallback(() => setTeslaPopupOpen(true), []);
@@ -87,6 +199,8 @@ export default function App() {
   const openWaterPopup = useCallback(() => setWaterPopupOpen(true), []);
   const selectAppliance = useCallback((id: string) => setActiveApplianceId(id), []);
   const openPersonPopup = useCallback(() => setPersonPopupOpen(true), []);
+  const openMoonPopup = useCallback(() => setMoonPopupOpen(true), []);
+  const openWeatherPopup = useCallback(() => setWeatherPopupOpen(true), []);
   const handleLightBrightness = useCallback(
     (id: string, brightness: number) => updateLight(id, { isOn: true, brightness }),
     [updateLight]
@@ -101,6 +215,86 @@ export default function App() {
   const lightsOnCount = lights.filter((l) => l.isOn).length;
   const switchesOnCount = switches.filter((s) => s.isOn).length;
   const hasAlert = security.sensors.some((s) => s.triggered);
+
+  const alerts = useMemo<SmartAlert[]>(() => {
+    const list: SmartAlert[] = [];
+    if (water.leakDetected) {
+      list.push({
+        id: 'water_leak',
+        severity: 'critical',
+        title: 'Water Leak Detected!',
+        detail: 'Check water meter & shutoff',
+        onClick: openWaterPopup,
+      });
+    }
+    const minTpms = Math.min(tesla.tpms.fl, tesla.tpms.fr, tesla.tpms.rl, tesla.tpms.rr);
+    if (minTpms > 0 && minTpms < 2.2) {
+      list.push({
+        id: 'tpms_crit',
+        severity: 'critical',
+        title: 'Low Tesla Tire Pressure',
+        detail: `${minTpms.toFixed(1)} bar`,
+        onClick: openTeslaPopup,
+      });
+    } else if (minTpms >= 2.2 && minTpms < 2.5 && !dismissedAlertIds.tpms_warn) {
+      list.push({
+        id: 'tpms_warn',
+        severity: 'warning',
+        title: 'Tesla Tire Pressure',
+        detail: `${minTpms.toFixed(1)} bar`,
+        onClick: openTeslaPopup,
+        dismissible: true,
+        onDismiss: () => setDismissedAlertIds((prev) => ({ ...prev, tpms_warn: true })),
+      });
+    }
+    if (security.garageDoor === 'open' && !dismissedAlertIds.garage_open) {
+      list.push({
+        id: 'garage_open',
+        severity: 'warning',
+        title: 'Garage Door Open',
+        detail: 'Hold Garage tile 1s to close',
+        onClick: () => openSecurityPopup(),
+        dismissible: true,
+        onDismiss: () => setDismissedAlertIds((prev) => ({ ...prev, garage_open: true })),
+      });
+    }
+    for (const app of appliances) {
+      if (app.status === 'done' && !dismissedAlertIds[`done_${app.id}`]) {
+        list.push({
+          id: `done_${app.id}`,
+          severity: 'info',
+          title: `${app.name} Finished`,
+          detail: 'Cycle complete',
+          onClick: () => selectAppliance(app.id),
+          dismissible: true,
+          onDismiss: () => setDismissedAlertIds((prev) => ({ ...prev, [`done_${app.id}`]: true })),
+        });
+      }
+    }
+    return list;
+  }, [
+    water.leakDetected,
+    tesla.tpms,
+    security.garageDoor,
+    appliances,
+    dismissedAlertIds,
+    openWaterPopup,
+    openTeslaPopup,
+    openSecurityPopup,
+    selectAppliance,
+  ]);
+
+  const idleSec = Math.max(0, (idleTick - lastActivityAt) / 1000);
+  const sleepAfterSec = Math.max(30, config.kiosk?.motion_sleep_seconds ?? 180);
+  const isSleeping =
+    forceSleep || (motionSleepEnabled && !demoMode && !anyMotionActive && idleSec >= sleepAfterSec);
+
+  const hour = now.getHours();
+  const startH = config.kiosk?.night_start_hour ?? 22;
+  const endH = config.kiosk?.night_end_hour ?? 6;
+  const isNightHour = startH > endH ? hour >= startH || hour < endH : hour >= startH && hour < endH;
+  const isNightDimmed = !isSleeping && (forceNightDim || (nightDimEnabled && isNightHour && idleSec >= 30));
+  const nightDimOpacity = Math.max(0.15, Math.min(0.75, config.kiosk?.night_dim_opacity ?? 0.45));
 
   const ambientClass = hasAlert
     ? 'ambient-alert'
@@ -127,10 +321,20 @@ export default function App() {
             </p>
           </div>
 
-          <PersonHeaderPill
-            person={person}
-            onClick={openPersonPopup}
-          />
+          <div className="header-center-pills">
+            <WeatherHeaderPill
+              weather={weather}
+              onClick={openWeatherPopup}
+            />
+            <MoonPhasePill
+              moon={moon}
+              onClick={openMoonPopup}
+            />
+            <PersonHeaderPill
+              person={person}
+              onClick={openPersonPopup}
+            />
+          </div>
 
           <div className="header-right">
             <div className="clock-readout" aria-live="polite">
@@ -149,6 +353,8 @@ export default function App() {
             </motion.button>
           </div>
         </header>
+
+        <SmartAlertsBar alerts={alerts} />
 
         {/* 24-Column Wall-Mounted iPad Pro Bento Architecture */}
         <div className="dashboard-grid-24">
@@ -322,6 +528,22 @@ export default function App() {
         onToggleDemoCharging={toggleDemoPhoneCharging}
       />
 
+      <MoonPhasePopup
+        open={moonPopupOpen}
+        onClose={() => setMoonPopupOpen(false)}
+        moon={moon}
+        demoMode={demoMode}
+        onSelectDemoPhase={cycleDemoMoonPhase}
+      />
+
+      <WeatherPopup
+        open={weatherPopupOpen}
+        onClose={() => setWeatherPopupOpen(false)}
+        weather={weather}
+        demoMode={demoMode}
+        onSelectDemoCondition={cycleDemoWeatherCondition}
+      />
+
       <ConfigInfoPopup
         open={configPopupOpen}
         onClose={() => setConfigPopupOpen(false)}
@@ -330,7 +552,49 @@ export default function App() {
         demoMode={demoMode}
         haConnected={haConnected}
         onToggleDemoMode={() => setDemoMode((prev) => !prev)}
+        nightDimEnabled={nightDimEnabled}
+        motionSleepEnabled={motionSleepEnabled}
+        onToggleNightDim={() => setNightDimEnabled((v) => !v)}
+        onToggleMotionSleep={() => setMotionSleepEnabled((v) => !v)}
+        onTestNightDim={() => {
+          setConfigPopupOpen(false);
+          setForceNightDim(true);
+        }}
+        onTestSleep={() => {
+          setConfigPopupOpen(false);
+          setForceSleep(true);
+        }}
       />
+
+      {isNightDimmed && (
+        <div
+          id="kiosk-night-dim-overlay"
+          className="kiosk-night-dim-overlay"
+          style={{ opacity: nightDimOpacity }}
+          aria-hidden="true"
+        />
+      )}
+
+      {isSleeping && (
+        <div
+          id="kiosk-sleep-overlay"
+          className="kiosk-sleep-overlay"
+          role="button"
+          tabIndex={0}
+          aria-label="Screen asleep. Tap or move to wake."
+          onClick={() => {
+            setForceSleep(false);
+            setLastActivityAt(Date.now());
+          }}
+          onKeyDown={() => {
+            setForceSleep(false);
+            setLastActivityAt(Date.now());
+          }}
+        >
+          <div className="kiosk-sleep-clock">{timeStr}</div>
+          <div className="kiosk-sleep-hint">Tap or move to wake</div>
+        </div>
+      )}
     </MotionConfig>
   );
 }

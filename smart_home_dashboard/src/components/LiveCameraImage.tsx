@@ -12,6 +12,7 @@ interface LiveCameraImageProps {
   demoMode?: boolean;
   online?: boolean;
   refreshMs?: number;
+  stream?: boolean;
   onStatusChange?: (status: CameraFeedStatus) => void;
 }
 
@@ -24,14 +25,24 @@ export function LiveCameraImage({
   demoMode = false,
   online = true,
   refreshMs = 5000,
+  stream = false,
   onStatusChange,
 }: LiveCameraImageProps) {
   const [liveSrc, setLiveSrc] = useState<string | null>(null);
   const [status, setStatus] = useState<CameraFeedStatus>(demoMode ? 'demo' : 'connecting');
+  const [streamFailed, setStreamFailed] = useState(false);
+  const [streamKey, setStreamKey] = useState(0);
   const hasLiveFrameRef = useRef(false);
   const errorCountRef = useRef(0);
   const onStatusChangeRef = useRef(onStatusChange);
   onStatusChangeRef.current = onStatusChange;
+
+  useEffect(() => {
+    setStreamFailed(false);
+    setStreamKey((k) => k + 1);
+  }, [entityId, stream, live, demoMode]);
+
+  const useMjpeg = stream && !streamFailed && live && !demoMode && online !== false && Boolean(entityId);
 
   useEffect(() => {
     setLiveSrc(null);
@@ -47,6 +58,12 @@ export function LiveCameraImage({
     if (!live || online === false || !entityId) {
       setStatus('offline');
       onStatusChangeRef.current?.('offline');
+      return;
+    }
+
+    if (useMjpeg) {
+      setStatus('connecting');
+      onStatusChangeRef.current?.('connecting');
       return;
     }
 
@@ -104,10 +121,27 @@ export function LiveCameraImage({
         activeImg = null;
       }
     };
-  }, [entityId, demoMode, live, online, refreshMs]);
+  }, [entityId, demoMode, live, online, refreshMs, useMjpeg]);
 
   if (demoMode) {
     return <img src={fallbackUrl} alt={alt} className={className} />;
+  }
+
+  if (useMjpeg) {
+    return (
+      <img
+        src={`./api/camera_stream/${encodeURIComponent(entityId)}?t=${streamKey}`}
+        alt={alt}
+        className={className}
+        onLoad={() => {
+          setStatus('live');
+          onStatusChangeRef.current?.('live');
+        }}
+        onError={() => {
+          setStreamFailed(true);
+        }}
+      />
+    );
   }
 
   if (liveSrc) {

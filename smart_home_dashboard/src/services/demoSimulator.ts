@@ -5,11 +5,15 @@ import {
   EnergyState,
   HeatingState,
   LightState,
+  MoonPhaseId,
+  MoonState,
   PersonState,
   SecurityState,
   SwitchState,
   TeslaState,
   WaterState,
+  WeatherCondition,
+  WeatherState,
 } from '../types';
 
 export function createInitialLights(config: DashboardConfig): LightState[] {
@@ -69,6 +73,8 @@ export function createInitialTesla(config: DashboardConfig): TeslaState {
     chargingPowerKw: 7.4,
     energyAddedKwh: 14.8,
     parkingBrakeOn: true,
+    timeToFullHours: 1.8,
+    chargingRateKmh: 58,
     tpms: { fl: 2.9, fr: 2.9, rl: 2.8, rr: 2.9 },
     chargeLimit: 85,
     insideTempC: 19.5,
@@ -122,6 +128,12 @@ export function createInitialHeating(config: DashboardConfig): HeatingState {
     cop: 4.1,
     dailyEnergyKwh: 4,
     dhwDailyEnergyKwh: 1,
+    rooms: [
+      { id: 'amelia', name: 'Amelia', tempC: 21.9, humidity: 59 },
+      { id: 'guest', name: 'Guest', tempC: 20.5, humidity: 57 },
+      { id: 'room_1', name: 'Room 1', tempC: 22.3, humidity: 56 },
+      { id: 'room_2', name: 'Room 2', tempC: 21.0, humidity: 60 },
+    ],
   };
 }
 
@@ -185,6 +197,57 @@ export function createInitialPerson(config: DashboardConfig): PersonState {
   };
 }
 
+export const MOON_PHASE_META: Record<
+  MoonPhaseId,
+  { label: string; illuminationPct: number; stage: string }
+> = {
+  new_moon: { label: 'New Moon', illuminationPct: 0, stage: 'Lunar Cycle Start' },
+  waxing_crescent: { label: 'Waxing Crescent', illuminationPct: 24, stage: 'Growing Light' },
+  first_quarter: { label: 'First Quarter', illuminationPct: 50, stage: 'Half Illuminated' },
+  waxing_gibbous: { label: 'Waxing Gibbous', illuminationPct: 78, stage: 'Approaching Full' },
+  full_moon: { label: 'Full Moon', illuminationPct: 100, stage: 'Peak Illumination' },
+  waning_gibbous: { label: 'Waning Gibbous', illuminationPct: 76, stage: 'Fading Glow' },
+  last_quarter: { label: 'Last Quarter', illuminationPct: 50, stage: 'Half Illuminated' },
+  waning_crescent: { label: 'Waning Crescent', illuminationPct: 22, stage: 'Cycle Closing' },
+};
+
+export function createInitialMoon(config: DashboardConfig): MoonState {
+  const phase: MoonPhaseId = 'waxing_gibbous';
+  const meta = MOON_PHASE_META[phase];
+  return {
+    phase,
+    label: meta.label,
+    illuminationPct: meta.illuminationPct,
+    entityId: config.moon?.phase_entity || 'sensor.moon_phase',
+  };
+}
+
+export const WEATHER_META: Record<WeatherCondition, { label: string }> = {
+  sunny: { label: 'Sunny' },
+  partlycloudy: { label: 'Partly Cloudy' },
+  cloudy: { label: 'Cloudy' },
+  rainy: { label: 'Rainy' },
+  pouring: { label: 'Heavy Rain' },
+  snowy: { label: 'Snowy' },
+  lightning: { label: 'Storm' },
+  'clear-night': { label: 'Clear Night' },
+  fog: { label: 'Foggy' },
+  windy: { label: 'Windy' },
+};
+
+export function createInitialWeather(config: DashboardConfig): WeatherState {
+  const condition: WeatherCondition = 'partlycloudy';
+  return {
+    condition,
+    label: WEATHER_META[condition].label,
+    tempC: 8.0,
+    humidity: 68,
+    windSpeedKmh: 14,
+    pressureHpa: 1018,
+    entityId: config.weather?.entity_id || 'weather.forecast_home',
+  };
+}
+
 export const SCENARIO_BASE: Record<DemoScenario, Omit<EnergyState, 'houseImageUrl'>> = {
   sunny: {
     solarW: 5420,
@@ -201,6 +264,12 @@ export const SCENARIO_BASE: Record<DemoScenario, Omit<EnergyState, 'houseImageUr
     homeTodayKwh: 14.2,
     gridImportTodayKwh: 2.4,
     gridExportTodayKwh: 9.6,
+    forecastTodayKwh: 4.2,
+    forecastTomorrowKwh: 5.1,
+    co2Intensity: 125,
+    batterySoh: 100,
+    batteryCycles: 38,
+    backupReservePct: 40,
   },
   evening: {
     solarW: 420,

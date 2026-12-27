@@ -40,6 +40,7 @@ export function SecurityPopup({
 }: SecurityPopupProps) {
   const [activeCamId, setActiveCamId] = useState<string>(initialCameraId || security.cameras[0]?.id || '');
   const [feedStatus, setFeedStatus] = useState<CameraFeedStatus>(demoMode ? 'demo' : 'connecting');
+  const [useStream, setUseStream] = useState<boolean>(true);
 
   useEffect(() => {
     if (!open) return;
@@ -62,7 +63,9 @@ export function SecurityPopup({
     effectiveStatus === 'demo'
       ? 'DEMO'
       : effectiveStatus === 'live'
-        ? 'LIVE'
+        ? useStream
+          ? 'STREAM'
+          : 'LIVE 1s'
         : effectiveStatus === 'connecting'
           ? 'CONNECTING'
           : 'OFFLINE';
@@ -78,24 +81,35 @@ export function SecurityPopup({
     >
       {activeCam && (
         <div className="popup-section">
-          <div className="segmented-glass-track">
-            {security.cameras.map((cam) => (
-              <button
-                key={cam.id}
-                type="button"
-                className={`segmented-glass-btn ${cam.id === activeCam.id ? 'active' : ''}`}
-                onClick={() => setActiveCamId(cam.id)}
-              >
-                {cam.id === activeCam.id && (
-                  <motion.span
-                    layoutId="securityCamPill"
-                    className="segmented-active-bg"
-                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                  />
-                )}
-                <span className="segmented-label">{cam.name}</span>
-              </button>
-            ))}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div className="segmented-glass-track" style={{ flex: 1 }}>
+              {security.cameras.map((cam) => (
+                <button
+                  key={cam.id}
+                  type="button"
+                  className={`segmented-glass-btn ${cam.id === activeCam.id ? 'active' : ''}`}
+                  onClick={() => setActiveCamId(cam.id)}
+                >
+                  {cam.id === activeCam.id && (
+                    <motion.span
+                      layoutId="securityCamPill"
+                      className="segmented-active-bg"
+                      transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                    />
+                  )}
+                  <span className="segmented-label">{cam.name}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              id="camera-stream-mode-btn"
+              className={`mini-action-btn ${useStream ? 'is-active' : ''}`}
+              onClick={() => setUseStream((s) => !s)}
+              title="Switch between smooth MJPEG stream and 1s snapshots"
+            >
+              {useStream ? 'MJPEG Stream' : '1s Snapshots'}
+            </button>
           </div>
           <div className="camera-viewer-large">
             <LiveCameraImage
@@ -105,7 +119,8 @@ export function SecurityPopup({
               live={open && liveCameras && activeCam.online}
               demoMode={demoMode}
               online={activeCam.online}
-              refreshMs={1500}
+              refreshMs={1000}
+              stream={useStream}
               onStatusChange={setFeedStatus}
             />
             <div className="camera-viewer-hud">

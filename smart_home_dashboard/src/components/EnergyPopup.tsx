@@ -135,6 +135,37 @@ export function EnergyPopup({
         </div>
       </div>
 
+      {(energy.forecastTodayKwh != null ||
+        energy.forecastTomorrowKwh != null ||
+        energy.co2Intensity != null ||
+        energy.batterySoh != null) && (
+        <div className="popup-section">
+          <div className="popup-label-row">
+            <span>PV Forecast &amp; EcoFlow Health</span>
+            {energy.backupReservePct != null && (
+              <span className="control-sub">Backup Reserve {Math.round(energy.backupReservePct)}%</span>
+            )}
+          </div>
+          <div className="kpi-grid-2">
+            <div className="kpi-tile">
+              <span className="kpi-label">PV Forecast Today / Tomorrow</span>
+              <span className="kpi-value" style={{ fontSize: '1.02rem', color: '#fbbf24' }}>
+                {energy.forecastTodayKwh != null ? energy.forecastTodayKwh.toFixed(2) : '—'} /{' '}
+                {energy.forecastTomorrowKwh != null ? energy.forecastTomorrowKwh.toFixed(2) : '—'} kWh
+              </span>
+            </div>
+            <div className="kpi-tile">
+              <span className="kpi-label">Grid CO₂ / EcoFlow SoH</span>
+              <span className="kpi-value" style={{ fontSize: '1.02rem', color: '#34d399' }}>
+                {energy.co2Intensity != null ? `${Math.round(energy.co2Intensity)} g` : '—'} •{' '}
+                {energy.batterySoh != null ? `${Math.round(energy.batterySoh)}%` : '—'}
+                {energy.batteryCycles != null ? ` (${Math.round(energy.batteryCycles)} cyc)` : ''}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {demoMode && (
         <div className="popup-section">
           <div className="popup-label-row">

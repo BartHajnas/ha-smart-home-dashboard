@@ -10,23 +10,31 @@ import {
   HeatingState,
   HeatPumpMode,
   LightState,
+  MoonPhaseId,
+  MoonState,
   PersonState,
   SecurityState,
   SwitchState,
   TeslaChargingState,
   TeslaState,
   WaterState,
+  WeatherCondition,
+  WeatherState,
 } from '../types';
 import {
+  MOON_PHASE_META,
   SCENARIO_BASE,
+  WEATHER_META,
   createInitialAppliances,
   createInitialHeating,
   createInitialLights,
+  createInitialMoon,
   createInitialPerson,
   createInitialSecurity,
   createInitialSwitches,
   createInitialTesla,
   createInitialWater,
+  createInitialWeather,
   stepDemoAppliances,
   stepDemoEnergy,
   stepDemoHeating,
@@ -90,6 +98,12 @@ const FALLBACK_CONFIG: DashboardConfig = {
     home_today: '',
     grid_import_today: '',
     grid_export_today: '',
+    forecast_today: 'sensor.energy_production_today',
+    forecast_tomorrow: 'sensor.energy_production_tomorrow',
+    co2_intensity: 'sensor.electricity_maps_co2_intensity',
+    battery_soh: 'sensor.home_ecoflow_stream_ac_5000_0325_battery_soh',
+    battery_cycles: 'sensor.home_ecoflow_stream_ac_5000_0325_battery_cycles',
+    backup_reserve: 'sensor.home_ecoflow_stream_ac_5000_0325_backup_reserve',
   },
   tesla: {
     name: 'Model Y',
@@ -102,6 +116,8 @@ const FALLBACK_CONFIG: DashboardConfig = {
     charging_power: 'sensor.tesla_esp32_charger_power',
     energy_added: 'sensor.tesla_esp32_energy_added',
     parking_brake: 'binary_sensor.tesla_esp32_parking_brake',
+    time_to_full: 'sensor.tesla_esp32_time_to_full',
+    charging_rate: 'sensor.tesla_esp32_charging_rate',
     tpms_front_left: 'sensor.tesla_esp32_tpms_front_left',
     tpms_front_right: 'sensor.tesla_esp32_tpms_front_right',
     tpms_rear_left: 'sensor.tesla_esp32_tpms_rear_left',
@@ -144,6 +160,12 @@ const FALLBACK_CONFIG: DashboardConfig = {
     cop_entity: '',
     daily_energy_entity: 'sensor.altherma_climatecontrol_heating_daily_electrical_consumption',
     dhw_daily_energy_entity: 'sensor.altherma_domestichotwatertank_heating_daily_electrical_consumption',
+    rooms: [
+      { id: 'amelia', name: 'Amelia', temp_entity: 'sensor.bthome_sensor_8737_temperature', humidity_entity: 'sensor.bthome_sensor_8737_humidity' },
+      { id: 'guest', name: 'Guest', temp_entity: 'sensor.bthome_sensor_475c_temperature', humidity_entity: 'sensor.bthome_sensor_475c_humidity' },
+      { id: 'room_1', name: 'Room 1', temp_entity: 'sensor.bthome_sensor_1dce_temperature', humidity_entity: 'sensor.bthome_sensor_1dce_humidity' },
+      { id: 'room_2', name: 'Room 2', temp_entity: 'sensor.bthome_sensor_b364_temperature', humidity_entity: 'sensor.bthome_sensor_b364_humidity' },
+    ],
   },
   appliances: [
     {
@@ -180,6 +202,28 @@ const FALLBACK_CONFIG: DashboardConfig = {
     person_entity: 'person.mrjelly',
     battery_level_entity: 'sensor.bart_hajnass_iphone_battery_level',
     battery_state_entity: 'sensor.bart_hajnass_iphone_battery_state',
+  },
+  moon: {
+    phase_entity: 'sensor.moon_phase',
+  },
+  weather: {
+    entity_id: 'weather.forecast_home',
+  },
+  kiosk: {
+    popup_idle_seconds: 45,
+    night_dim_enabled: true,
+    night_start_hour: 22,
+    night_end_hour: 6,
+    night_dim_opacity: 0.45,
+    motion_sleep_enabled: true,
+    motion_sleep_seconds: 180,
+    motion_entities: [
+      'binary_sensor.ipad_camera_motion',
+      'binary_sensor.kitchen_led_entry_motion_sensor',
+      'binary_sensor.kitchen_led_motion_sensor_kitchen',
+      'binary_sensor.kitchen_led_living_room_motion_sensor_1',
+      'binary_sensor.kitchen_led_living_room_motion_sensor_2',
+    ],
   },
 };
 
@@ -250,6 +294,12 @@ function collectWatchedEntities(cfg: DashboardConfig): Set<string> {
     add(cfg.energy.home_today);
     add(cfg.energy.grid_import_today);
     add(cfg.energy.grid_export_today);
+    add(cfg.energy.forecast_today);
+    add(cfg.energy.forecast_tomorrow);
+    add(cfg.energy.co2_intensity);
+    add(cfg.energy.battery_soh);
+    add(cfg.energy.battery_cycles);
+    add(cfg.energy.backup_reserve);
   }
 
   if (cfg.tesla) {
@@ -260,6 +310,8 @@ function collectWatchedEntities(cfg: DashboardConfig): Set<string> {
     add(cfg.tesla.charging_power);
     add(cfg.tesla.energy_added);
     add(cfg.tesla.parking_brake);
+    add(cfg.tesla.time_to_full);
+    add(cfg.tesla.charging_rate);
     add(cfg.tesla.tpms_front_left);
     add(cfg.tesla.tpms_front_right);
     add(cfg.tesla.tpms_rear_left);
@@ -293,6 +345,10 @@ function collectWatchedEntities(cfg: DashboardConfig): Set<string> {
     add(cfg.heating.cop_entity);
     add(cfg.heating.daily_energy_entity);
     add(cfg.heating.dhw_daily_energy_entity);
+    for (const r of cfg.heating.rooms || []) {
+      add(r.temp_entity);
+      add(r.humidity_entity);
+    }
   }
 
   for (const a of cfg.appliances || []) {
@@ -317,6 +373,18 @@ function collectWatchedEntities(cfg: DashboardConfig): Set<string> {
     add(cfg.person.battery_state_entity);
   }
 
+  if (cfg.moon) {
+    add(cfg.moon.phase_entity);
+  }
+
+  if (cfg.weather) {
+    add(cfg.weather.entity_id);
+  }
+
+  if (cfg.kiosk?.motion_entities) {
+    for (const m of cfg.kiosk.motion_entities) add(m);
+  }
+
   return set;
 }
 
@@ -339,6 +407,10 @@ export function useSmartHome() {
   const [appliances, setAppliances] = useState<ApplianceState[]>(() => createInitialAppliances(FALLBACK_CONFIG));
   const [water, setWater] = useState<WaterState>(() => createInitialWater(FALLBACK_CONFIG));
   const [person, setPerson] = useState<PersonState>(() => createInitialPerson(FALLBACK_CONFIG));
+  const [moon, setMoon] = useState<MoonState>(() => createInitialMoon(FALLBACK_CONFIG));
+  const [weather, setWeather] = useState<WeatherState>(() => createInitialWeather(FALLBACK_CONFIG));
+  const [lastMotionAt, setLastMotionAt] = useState<number>(() => Date.now());
+  const [anyMotionActive, setAnyMotionActive] = useState<boolean>(false);
 
   const wsRef = useRef<WebSocket | null>(null);
   const msgIdRef = useRef<number>(1);
@@ -372,6 +444,8 @@ export function useSmartHome() {
         if (loaded.appliances) setAppliances(createInitialAppliances(loaded));
         if (loaded.water) setWater(createInitialWater(loaded));
         if (loaded.person) setPerson(createInitialPerson(loaded));
+        setMoon(createInitialMoon(loaded));
+        setWeather(createInitialWeather(loaded));
         setDemoMode(mode === 'demo' ? true : Boolean(loaded.demo_mode));
       })
       .catch(() => {
@@ -470,6 +544,12 @@ export function useSmartHome() {
         homeTodayKwh: optionalNumFromEntity(map, cfg.energy.home_today),
         gridImportTodayKwh: optionalNumFromEntity(map, cfg.energy.grid_import_today),
         gridExportTodayKwh: optionalNumFromEntity(map, cfg.energy.grid_export_today),
+        forecastTodayKwh: optionalNumFromEntity(map, cfg.energy.forecast_today),
+        forecastTomorrowKwh: optionalNumFromEntity(map, cfg.energy.forecast_tomorrow),
+        co2Intensity: optionalNumFromEntity(map, cfg.energy.co2_intensity),
+        batterySoh: optionalNumFromEntity(map, cfg.energy.battery_soh),
+        batteryCycles: optionalNumFromEntity(map, cfg.energy.battery_cycles),
+        backupReservePct: optionalNumFromEntity(map, cfg.energy.backup_reserve),
       };
       return shallowEqualObject(prev, next) ? prev : next;
     });
@@ -544,6 +624,8 @@ export function useSmartHome() {
         chargingPowerKw: Number(chargingPowerKw.toFixed(1)),
         energyAddedKwh: Number(energyAddedKwh.toFixed(2)),
         parkingBrakeOn,
+        timeToFullHours: optionalNumFromEntity(map, cfg.tesla.time_to_full),
+        chargingRateKmh: optionalNumFromEntity(map, cfg.tesla.charging_rate),
         tpms,
         chargeLimit: optionalNumFromEntity(map, cfg.tesla.charge_limit),
         insideTempC: numFromEntity(map, cfg.tesla.inside_temp, 0),
@@ -638,6 +720,17 @@ export function useSmartHome() {
         hasDhwControl = Boolean(dhwTargetEntity);
       }
 
+      const nextRooms = (cfg.heating.rooms || []).map((r) => ({
+        id: r.id,
+        name: r.name,
+        tempC: optionalNumFromEntity(map, r.temp_entity),
+        humidity: optionalNumFromEntity(map, r.humidity_entity),
+      }));
+      const rooms =
+        prev.rooms && shallowEqualArrayOfObjects(prev.rooms, nextRooms)
+          ? prev.rooms
+          : nextRooms;
+
       const next: HeatingState = {
         ...prev,
         mode,
@@ -654,6 +747,7 @@ export function useSmartHome() {
         cop: optionalNumFromEntity(map, cfg.heating.cop_entity),
         dailyEnergyKwh: optionalNumFromEntity(map, cfg.heating.daily_energy_entity),
         dhwDailyEnergyKwh: optionalNumFromEntity(map, cfg.heating.dhw_daily_energy_entity),
+        rooms,
       };
       return shallowEqualObject(prev, next) ? prev : next;
     });
@@ -790,6 +884,62 @@ export function useSmartHome() {
         };
         return shallowEqualObject(prev, next) ? prev : next;
       });
+    }
+
+    const moonEntityId = cfg.moon?.phase_entity || 'sensor.moon_phase';
+    setMoon((prev) => {
+      const moonEntity = moonEntityId ? map.get(moonEntityId) : undefined;
+      const raw = moonEntity?.state?.trim().toLowerCase().replace(/[\s-]+/g, '_');
+      if (raw && raw !== 'unavailable' && raw !== 'unknown' && raw in MOON_PHASE_META) {
+        const phase = raw as MoonPhaseId;
+        const meta = MOON_PHASE_META[phase];
+        const next: MoonState = {
+          phase,
+          label: meta.label,
+          illuminationPct: meta.illuminationPct,
+          entityId: moonEntityId,
+        };
+        return shallowEqualObject(prev, next) ? prev : next;
+      }
+      return prev;
+    });
+
+    const weatherEntityId = cfg.weather?.entity_id || 'weather.forecast_home';
+    setWeather((prev) => {
+      const wEntity = weatherEntityId ? map.get(weatherEntityId) : undefined;
+      const rawCond = wEntity?.state?.trim().toLowerCase().replace(/_/g, '-');
+      const condition: WeatherCondition =
+        rawCond && rawCond in WEATHER_META
+          ? (rawCond as WeatherCondition)
+          : prev.condition;
+      const tempAttr = typeof wEntity?.attributes?.temperature === 'number'
+        ? wEntity.attributes.temperature
+        : numFromEntity(map, cfg.heating.outdoor_temp, prev.tempC);
+      const humidity = typeof wEntity?.attributes?.humidity === 'number' ? wEntity.attributes.humidity : null;
+      const windSpeedKmh = typeof wEntity?.attributes?.wind_speed === 'number' ? Math.round(wEntity.attributes.wind_speed) : null;
+      const pressureHpa = typeof wEntity?.attributes?.pressure === 'number' ? Math.round(wEntity.attributes.pressure) : null;
+      const next: WeatherState = {
+        condition,
+        label: WEATHER_META[condition].label,
+        tempC: tempAttr,
+        humidity,
+        windSpeedKmh,
+        pressureHpa,
+        entityId: weatherEntityId,
+      };
+      return shallowEqualObject(prev, next) ? prev : next;
+    });
+
+    const motionEntities = cfg.kiosk?.motion_entities?.length
+      ? cfg.kiosk.motion_entities
+      : (cfg.security?.sensors || []).filter((s) => s.kind === 'motion').map((s) => s.entity_id);
+    const motionDetected = motionEntities.some((id) => {
+      const e = id ? map.get(id) : undefined;
+      return e ? e.state === 'on' || e.state === 'detected' : false;
+    });
+    setAnyMotionActive((prev) => (prev === motionDetected ? prev : motionDetected));
+    if (motionDetected) {
+      setLastMotionAt(Date.now());
     }
   }, []);
 
@@ -935,6 +1085,8 @@ export function useSmartHome() {
     setAppliances(createInitialAppliances(cfg));
     setWater(createInitialWater(cfg));
     setPerson(createInitialPerson(cfg));
+    setMoon(createInitialMoon(cfg));
+    setWeather(createInitialWeather(cfg));
   }, [demoMode, demoScenario]);
 
   const setDemoScenario = useCallback((scenario: DemoScenario) => {
@@ -1249,6 +1401,58 @@ export function useSmartHome() {
     });
   }, []);
 
+  const cycleDemoMoonPhase = useCallback((targetPhase?: MoonPhaseId) => {
+    const order: MoonPhaseId[] = [
+      'new_moon',
+      'waxing_crescent',
+      'first_quarter',
+      'waxing_gibbous',
+      'full_moon',
+      'waning_gibbous',
+      'last_quarter',
+      'waning_crescent',
+    ];
+    setMoon((prev) => {
+      const nextPhase =
+        targetPhase && targetPhase in MOON_PHASE_META
+          ? targetPhase
+          : order[(order.indexOf(prev.phase) + 1) % order.length];
+      const meta = MOON_PHASE_META[nextPhase];
+      return {
+        ...prev,
+        phase: nextPhase,
+        label: meta.label,
+        illuminationPct: meta.illuminationPct,
+      };
+    });
+  }, []);
+
+  const cycleDemoWeatherCondition = useCallback((targetCond?: WeatherCondition) => {
+    const order: WeatherCondition[] = [
+      'sunny',
+      'partlycloudy',
+      'cloudy',
+      'rainy',
+      'pouring',
+      'snowy',
+      'lightning',
+      'clear-night',
+      'fog',
+      'windy',
+    ];
+    setWeather((prev) => {
+      const nextCond =
+        targetCond && targetCond in WEATHER_META
+          ? targetCond
+          : order[(order.indexOf(prev.condition) + 1) % order.length];
+      return {
+        ...prev,
+        condition: nextCond,
+        label: WEATHER_META[nextCond].label,
+      };
+    });
+  }, []);
+
   return {
     config,
     connectionMode,
@@ -1279,5 +1483,11 @@ export function useSmartHome() {
     person,
     toggleDemoPersonHome,
     toggleDemoPhoneCharging,
+    moon,
+    cycleDemoMoonPhase,
+    weather,
+    cycleDemoWeatherCondition,
+    lastMotionAt,
+    anyMotionActive,
   };
 }

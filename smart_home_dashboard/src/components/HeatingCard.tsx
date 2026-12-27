@@ -125,7 +125,7 @@ export const HeatingCard = memo(function HeatingCard({ heating, onOpenDetails, o
       <div className="heating-inner">
         <div className="energy-card-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-            <RealisticHeatPumpIcon mode={heating.mode} size={36} />
+            <RealisticHeatPumpIcon mode={heating.mode} size={42} />
             <div className="card-title-group">
               <h2 className="card-title">{heating.name}</h2>
               <p className="card-subtitle">

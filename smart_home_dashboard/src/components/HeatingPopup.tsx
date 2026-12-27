@@ -172,6 +172,28 @@ export function HeatingPopup({ open, onClose, heating, onUpdate }: HeatingPopupP
           </div>
         ) : null}
       </div>
+
+      {heating.rooms && heating.rooms.length > 0 && (
+        <div className="popup-section">
+          <div className="popup-label-row">
+            <span>Room Sensors (BTHome)</span>
+            <span className="popup-hint">Live temp &amp; humidity</span>
+          </div>
+          <div className="room-sensors-grid">
+            {heating.rooms.map((room) => (
+              <div key={room.id} className="room-sensor-card">
+                <span className="room-sensor-name">{room.name}</span>
+                <span className="room-sensor-temp">
+                  {room.tempC !== null ? `${room.tempC.toFixed(1)}°C` : '—'}
+                </span>
+                <span className="room-sensor-hum">
+                  {room.humidity !== null ? `${Math.round(room.humidity)}% RH` : 'Offline'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </Modal>
   );
 }

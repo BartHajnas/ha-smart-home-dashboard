@@ -198,6 +198,88 @@ app.get('/api/camera/:entityId', (req, res) => {
   });
 });
 
+app.get('/api/camera_stream/:entityId', (req, res) => {
+  const entityId = String(req.params.entityId || '');
+  if (!/^camera\.[a-z0-9_]+$/i.test(entityId)) {
+    res.status(400).json({ error: 'Invalid camera entity ID' });
+    return;
+  }
+
+  let config;
+  try {
+    config = loadConfig();
+  } catch (err) {
+    console.error('[api/camera_stream] Error loading config:', err.message);
+    res.status(500).json({ error: 'Failed to load dashboard configuration' });
+    return;
+  }
+
+  const allowed = Array.isArray(config.security?.cameras)
+    ? config.security.cameras.some((c) => c && c.entity_id === entityId)
+    : false;
+  if (!allowed) {
+    res.status(403).json({ error: 'Camera entity is not configured' });
+    return;
+  }
+
+  const conn = getConnectionInfo();
+  if (conn.mode === 'demo' || !conn.httpBase || !conn.token) {
+    res.status(404).json({ error: 'Camera stream unavailable in demo mode' });
+    return;
+  }
+
+  let targetUrl;
+  try {
+    targetUrl = buildHaApiUrl(conn.httpBase, `/api/camera_proxy_stream/${encodeURIComponent(entityId)}`);
+  } catch {
+    res.status(500).json({ error: 'Invalid HA base URL' });
+    return;
+  }
+
+  const transport = targetUrl.protocol === 'https:' ? https : http;
+  const upstreamReq = transport.get(
+    targetUrl,
+    {
+      headers: {
+        Authorization: `Bearer ${conn.token}`,
+      },
+    },
+    (upstreamRes) => {
+      if (upstreamRes.statusCode !== 200) {
+        const status = upstreamRes.statusCode || 502;
+        console.warn(`[api/camera_stream] Upstream returned HTTP ${status} for ${entityId}`);
+        upstreamRes.resume();
+        if (!res.headersSent) {
+          res.status(502).json({ error: 'Camera stream upstream error', status });
+        }
+        return;
+      }
+      res.setHeader(
+        'Content-Type',
+        upstreamRes.headers['content-type'] || 'multipart/x-mixed-replace; boundary=frame'
+      );
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.setHeader('X-Accel-Buffering', 'no');
+      upstreamRes.pipe(res);
+    }
+  );
+
+  upstreamReq.on('error', (err) => {
+    console.error(`[api/camera_stream] Stream failed for ${entityId}:`, err.message);
+    if (!res.headersSent) {
+      res.status(502).json({ error: 'Camera stream request failed' });
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  });
+
+  req.on('close', () => {
+    if (!upstreamReq.destroyed) {
+      upstreamReq.destroy();
+    }
+  });
+});
+
 // Serve static assets built by Vite (works cleanly behind HA Ingress subpaths)
 app.use(express.static(DIST_DIR, { index: false }));
 

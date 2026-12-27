@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Activity, ArrowUpRight, DoorOpen, Droplets, ShieldAlert, ShieldCheck, ShieldOff, Video } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SecurityState, SensorState } from '../types';
@@ -30,9 +30,45 @@ interface SecurityCardProps {
 
 export const SecurityCard = memo(function SecurityCard({ security, demoMode, liveCameras, onOpenPopup, onToggleGarage }: SecurityCardProps) {
   const [camStatuses, setCamStatuses] = useState<Record<string, CameraFeedStatus>>({});
+  const [holdingGarage, setHoldingGarage] = useState(false);
+  const [holdHint, setHoldHint] = useState(false);
+  const holdTimerRef = useRef<number | null>(null);
+  const hintTimerRef = useRef<number | null>(null);
   const triggeredCount = security.sensors.filter((s) => s.triggered).length;
   const garageActive = security.garageDoor === 'open' || security.garageDoor === 'opening' || security.garageDoor === 'closing';
   const garageMoving = security.garageDoor === 'opening' || security.garageDoor === 'closing';
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
+      if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
+    };
+  }, []);
+
+  const startGarageHold = () => {
+    if (garageMoving) return;
+    if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
+    setHoldHint(false);
+    setHoldingGarage(true);
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      setHoldingGarage(false);
+      onToggleGarage();
+    }, 900);
+  };
+
+  const cancelGarageHold = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+      setHoldingGarage(false);
+      setHoldHint(true);
+      if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
+      hintTimerRef.current = window.setTimeout(() => setHoldHint(false), 1800);
+    } else {
+      setHoldingGarage(false);
+    }
+  };
 
   const alarmLabel =
     security.alarmMode === 'armed_away'
@@ -151,24 +187,33 @@ export const SecurityCard = memo(function SecurityCard({ security, demoMode, liv
         <motion.button
           type="button"
           id="garage-door-btn"
-          whileTap={{ scale: 0.97 }}
-          className={`garage-control-tile ${garageActive ? 'is-active' : ''}`}
-          onClick={onToggleGarage}
-          aria-label={`Garage door ${security.garageDoor}, click to toggle`}
+          whileTap={{ scale: 0.98 }}
+          className={`garage-control-tile ${garageActive ? 'is-active' : ''} ${holdingGarage ? 'is-holding' : ''}`}
+          onPointerDown={startGarageHold}
+          onPointerUp={cancelGarageHold}
+          onPointerLeave={cancelGarageHold}
+          onPointerCancel={cancelGarageHold}
+          onContextMenu={(e) => e.preventDefault()}
+          aria-label={`Garage door ${security.garageDoor}, hold 1 second to toggle`}
         >
-          <RealisticGarageDoorIcon state={security.garageDoor} size={44} />
+          <RealisticGarageDoorIcon state={security.garageDoor} size={48} />
           <div className="garage-text">
             <span className="garage-title">Garage Door</span>
             <span className="garage-state">
-              {security.garageDoor === 'opening'
-                ? 'Opening…'
-                : security.garageDoor === 'closing'
-                  ? 'Closing…'
-                  : security.garageDoor === 'open'
-                    ? 'Open • Tap close'
-                    : 'Closed • Tap open'}
+              {garageMoving
+                ? security.garageDoor === 'opening'
+                  ? 'Opening…'
+                  : 'Closing…'
+                : holdingGarage
+                  ? 'Hold…'
+                  : holdHint
+                    ? 'Hold 1s to toggle'
+                    : security.garageDoor === 'open'
+                      ? 'Open • Hold 1s'
+                      : 'Closed • Hold 1s'}
             </span>
           </div>
+          {holdingGarage && <span className="garage-hold-progress" aria-hidden="true" />}
           {garageMoving && <span className="garage-moving-bar" aria-hidden="true" />}
         </motion.button>
 

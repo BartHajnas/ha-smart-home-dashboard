@@ -135,7 +135,7 @@ export const LightCard = memo(function LightCard({ light, index, onToggle, onSet
           className="control-icon-wrap"
           style={light.isOn ? { boxShadow: `0 0 26px -5px ${color}` } : undefined}
         >
-          <RealisticLightIcon icon={light.icon} isOn={light.isOn} color={color} size={38} />
+          <RealisticLightIcon icon={light.icon} isOn={light.isOn} color={color} size={42} />
         </div>
 
         <div className="tile-info-col">

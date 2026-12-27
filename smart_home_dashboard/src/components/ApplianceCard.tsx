@@ -71,7 +71,7 @@ export const AppliancesPanel = memo(function AppliancesPanel({
               onClick={() => onSelectAppliance(appliance.id)}
               aria-label={`${appliance.name} ${appliance.status}`}
             >
-              <RealisticApplianceIcon icon={appliance.icon} status={appliance.status} size={42} />
+              <RealisticApplianceIcon icon={appliance.icon} status={appliance.status} size={46} />
               <div className="appliance-row-body">
                 <div className="appliance-row-top">
                   <span className="appliance-row-name">{appliance.name}</span>
@@ -118,7 +118,7 @@ export const AppliancesPanel = memo(function AppliancesPanel({
           onClick={onOpenWaterDetails}
           aria-label={`Water today ${water.todayLiters} liters`}
         >
-          <RealisticWaterMeterIcon leakDetected={water.leakDetected} size={42} />
+          <RealisticWaterMeterIcon leakDetected={water.leakDetected} size={46} />
           <div className="appliance-row-body">
             <div className="appliance-row-top">
               <span className="appliance-row-name">Water Today</span>

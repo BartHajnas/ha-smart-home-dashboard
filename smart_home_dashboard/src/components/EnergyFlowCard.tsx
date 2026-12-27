@@ -359,7 +359,7 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
           {/* Node 1: Solar PV (3D Solar Array) */}
           <div className={`energy-glass-node node-solar ${solarActive ? 'is-active' : ''}`}>
             <div className="energy-node-3d-icon">
-              <RealisticSolarPvIcon active={solarActive} size={36} />
+              <RealisticSolarPvIcon active={solarActive} size={40} />
             </div>
             <div className="energy-node-text">
               <span className="energy-node-label">Solar PV</span>
@@ -376,7 +376,7 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
                 soc={energy.batterySoc}
                 charging={batteryCharging}
                 discharging={batteryDischarging}
-                size={38}
+                size={40}
               />
             </div>
             <div className="energy-node-text">
@@ -399,7 +399,7 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
           {/* Node 3: House Usage (3D Modern House 758 G1) */}
           <div className="energy-glass-node node-home is-active">
             <div className="energy-node-3d-icon">
-              <RealisticSmartHouseIcon loadW={energy.homeW} size={36} />
+              <RealisticSmartHouseIcon loadW={energy.homeW} size={40} />
             </div>
             <div className="energy-node-text">
               <span className="energy-node-label">House Usage</span>
@@ -415,7 +415,7 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
               <RealisticGridTowerIcon
                 importing={gridImporting}
                 exporting={gridExporting}
-                size={36}
+                size={40}
               />
             </div>
             <div className="energy-node-text">
