@@ -1,5 +1,7 @@
-import { ConnectionMode, DashboardConfig } from '../types';
+import { ConnectionMode, DashboardConfig, SunState } from '../types';
 import { Modal } from './Modal';
+
+type SunPreviewMode = 'auto' | 'dawn' | 'noon' | 'golden' | 'dusk' | 'night';
 
 interface ConfigInfoPopupProps {
   open: boolean;
@@ -15,7 +17,19 @@ interface ConfigInfoPopupProps {
   onToggleMotionSleep: () => void;
   onTestNightDim: () => void;
   onTestSleep: () => void;
+  sun: SunState;
+  sunPreviewOverride: SunPreviewMode;
+  onSelectSunPreview: (mode: SunPreviewMode) => void;
 }
+
+const SUN_PREVIEW_OPTIONS: Array<{ id: SunPreviewMode; label: string }> = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'dawn', label: 'Dawn' },
+  { id: 'noon', label: 'Noon' },
+  { id: 'golden', label: 'Golden' },
+  { id: 'dusk', label: 'Dusk' },
+  { id: 'night', label: 'Night' },
+];
 
 export function ConfigInfoPopup({
   open,
@@ -31,13 +45,16 @@ export function ConfigInfoPopup({
   onToggleMotionSleep,
   onTestNightDim,
   onTestSleep,
+  sun,
+  sunPreviewOverride,
+  onSelectSunPreview,
 }: ConfigInfoPopupProps) {
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Connection & Entity Mapping"
-      subtitle="Home Assistant Add-on Ingress configuration (v0.5.4)"
+      subtitle="Home Assistant Add-on Ingress configuration (v0.5.5)"
       wide
     >
       <div className="kpi-grid-2">
@@ -78,6 +95,28 @@ export function ConfigInfoPopup({
             ? 'Switch to Live Home Assistant Data'
             : 'Switch to Demo Simulator'}
       </button>
+
+      <div className="popup-section">
+        <div className="popup-label-row">
+          <span>Solar Sky Atmosphere</span>
+          <span className="popup-hint">
+            {sun.phaseLabel} • {sun.elevation.toFixed(1)}° elev • {Math.round(sun.azimuth)}° az
+          </span>
+        </div>
+        <div className="sun-preview-grid">
+          {SUN_PREVIEW_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              id={`sun-preview-${opt.id}`}
+              className={`mini-action-btn ${sunPreviewOverride === opt.id ? 'is-active' : ''}`}
+              onClick={() => onSelectSunPreview(opt.id)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="popup-section">
         <div className="popup-label-row">
@@ -128,6 +167,7 @@ export function ConfigInfoPopup({
               person: config.person,
               moon: config.moon,
               weather: config.weather,
+              sun: config.sun,
               kiosk: config.kiosk,
               energy: config.energy,
               security: config.security,

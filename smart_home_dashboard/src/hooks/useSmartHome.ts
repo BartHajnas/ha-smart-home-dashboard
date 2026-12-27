@@ -14,6 +14,7 @@ import {
   MoonState,
   PersonState,
   SecurityState,
+  SunState,
   SwitchState,
   TeslaChargingState,
   TeslaState,
@@ -24,13 +25,16 @@ import {
 import {
   MOON_PHASE_META,
   SCENARIO_BASE,
+  SUN_DEMO_PRESETS,
   WEATHER_META,
+  computeSunPhase,
   createInitialAppliances,
   createInitialHeating,
   createInitialLights,
   createInitialMoon,
   createInitialPerson,
   createInitialSecurity,
+  createInitialSun,
   createInitialSwitches,
   createInitialTesla,
   createInitialWater,
@@ -209,6 +213,10 @@ const FALLBACK_CONFIG: DashboardConfig = {
   weather: {
     entity_id: 'weather.forecast_home',
   },
+  sun: {
+    entity_id: 'sun.sun',
+    elevation_entity: 'sensor.kitchen_led_sun_elevation',
+  },
   kiosk: {
     popup_idle_seconds: 45,
     night_dim_enabled: true,
@@ -381,6 +389,9 @@ function collectWatchedEntities(cfg: DashboardConfig): Set<string> {
     add(cfg.weather.entity_id);
   }
 
+  add(cfg.sun?.entity_id || 'sun.sun');
+  add(cfg.sun?.elevation_entity);
+
   if (cfg.kiosk?.motion_entities) {
     for (const m of cfg.kiosk.motion_entities) add(m);
   }
@@ -409,6 +420,8 @@ export function useSmartHome() {
   const [person, setPerson] = useState<PersonState>(() => createInitialPerson(FALLBACK_CONFIG));
   const [moon, setMoon] = useState<MoonState>(() => createInitialMoon(FALLBACK_CONFIG));
   const [weather, setWeather] = useState<WeatherState>(() => createInitialWeather(FALLBACK_CONFIG));
+  const [sun, setSun] = useState<SunState>(() => createInitialSun(FALLBACK_CONFIG));
+  const [sunPreviewOverride, setSunPreviewOverride] = useState<'auto' | 'dawn' | 'noon' | 'golden' | 'dusk' | 'night'>('auto');
   const [lastMotionAt, setLastMotionAt] = useState<number>(() => Date.now());
   const [anyMotionActive, setAnyMotionActive] = useState<boolean>(false);
 
@@ -930,6 +943,36 @@ export function useSmartHome() {
       return shallowEqualObject(prev, next) ? prev : next;
     });
 
+    const sunEntityId = cfg.sun?.entity_id || 'sun.sun';
+    setSun((prev) => {
+      const sunEntity = sunEntityId ? map.get(sunEntityId) : undefined;
+      const attrElev = typeof sunEntity?.attributes?.elevation === 'number'
+        ? sunEntity.attributes.elevation
+        : null;
+      const fallbackElev = optionalNumFromEntity(map, cfg.sun?.elevation_entity);
+      const elevation = attrElev ?? fallbackElev ?? prev.elevation;
+      const azimuth = typeof sunEntity?.attributes?.azimuth === 'number'
+        ? sunEntity.attributes.azimuth
+        : prev.azimuth;
+      const rising = typeof sunEntity?.attributes?.rising === 'boolean'
+        ? sunEntity.attributes.rising
+        : azimuth < 180;
+      const aboveHorizon = sunEntity
+        ? sunEntity.state === 'above_horizon'
+        : elevation > 0;
+      const { phase, phaseLabel } = computeSunPhase(elevation, rising);
+      const next: SunState = {
+        elevation,
+        azimuth,
+        rising,
+        aboveHorizon,
+        phase,
+        phaseLabel,
+        entityId: sunEntityId,
+      };
+      return shallowEqualObject(prev, next) ? prev : next;
+    });
+
     const motionEntities = cfg.kiosk?.motion_entities?.length
       ? cfg.kiosk.motion_entities
       : (cfg.security?.sensors || []).filter((s) => s.kind === 'motion').map((s) => s.entity_id);
@@ -1087,6 +1130,7 @@ export function useSmartHome() {
     setPerson(createInitialPerson(cfg));
     setMoon(createInitialMoon(cfg));
     setWeather(createInitialWeather(cfg));
+    setSun(createInitialSun(cfg));
   }, [demoMode, demoScenario]);
 
   const setDemoScenario = useCallback((scenario: DemoScenario) => {
@@ -1094,6 +1138,25 @@ export function useSmartHome() {
     setEnergy((prev) => ({
       houseImageUrl: prev.houseImageUrl,
       ...SCENARIO_BASE[scenario],
+    }));
+    const presetKey: 'dawn' | 'noon' | 'golden' | 'dusk' | 'night' =
+      scenario === 'sunny'
+        ? 'noon'
+        : scenario === 'evening'
+          ? 'golden'
+          : scenario === 'battery'
+            ? 'dusk'
+            : 'night';
+    const preset = SUN_DEMO_PRESETS[presetKey];
+    const { phase, phaseLabel } = computeSunPhase(preset.elevation, preset.rising);
+    setSun((prev) => ({
+      ...prev,
+      elevation: preset.elevation,
+      azimuth: preset.azimuth,
+      rising: preset.rising,
+      aboveHorizon: preset.elevation > 0,
+      phase,
+      phaseLabel,
     }));
   }, []);
 
@@ -1453,6 +1516,23 @@ export function useSmartHome() {
     });
   }, []);
 
+  const effectiveSun: SunState =
+    sunPreviewOverride === 'auto'
+      ? sun
+      : (() => {
+          const preset = SUN_DEMO_PRESETS[sunPreviewOverride];
+          const { phase, phaseLabel } = computeSunPhase(preset.elevation, preset.rising);
+          return {
+            ...sun,
+            elevation: preset.elevation,
+            azimuth: preset.azimuth,
+            rising: preset.rising,
+            aboveHorizon: preset.elevation > 0,
+            phase,
+            phaseLabel,
+          };
+        })();
+
   return {
     config,
     connectionMode,
@@ -1487,6 +1567,9 @@ export function useSmartHome() {
     cycleDemoMoonPhase,
     weather,
     cycleDemoWeatherCondition,
+    sun: effectiveSun,
+    sunPreviewOverride,
+    setSunPreviewOverride,
     lastMotionAt,
     anyMotionActive,
   };

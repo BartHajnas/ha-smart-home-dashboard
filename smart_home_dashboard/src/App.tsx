@@ -20,6 +20,7 @@ import { PersonHeaderPill, PersonPopup } from './components/PersonHeaderPill';
 import { MoonPhasePill, MoonPhasePopup } from './components/MoonPhasePill';
 import { WeatherHeaderPill, WeatherPopup } from './components/WeatherHeaderPill';
 import { SmartAlert, SmartAlertsBar } from './components/SmartAlertsBar';
+import { SolarSkyBackdrop } from './components/SolarSkyBackdrop';
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -65,6 +66,9 @@ export default function App() {
     cycleDemoMoonPhase,
     weather,
     cycleDemoWeatherCondition,
+    sun,
+    sunPreviewOverride,
+    setSunPreviewOverride,
     lastMotionAt,
     anyMotionActive,
   } = useSmartHome();
@@ -296,21 +300,9 @@ export default function App() {
   const isNightDimmed = !isSleeping && (forceNightDim || (nightDimEnabled && isNightHour && idleSec >= 30));
   const nightDimOpacity = Math.max(0.15, Math.min(0.75, config.kiosk?.night_dim_opacity ?? 0.45));
 
-  const ambientClass = hasAlert
-    ? 'ambient-alert'
-    : energy.solarW > 2000
-      ? 'ambient-solar'
-      : energy.solarW < 50
-        ? 'ambient-night'
-        : 'ambient-default';
-
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`app-backdrop ${ambientClass}`} aria-hidden="true">
-        <div className="ambient-orb orb-1" />
-        <div className="ambient-orb orb-2" />
-        <div className="ambient-orb orb-3" />
-      </div>
+      <SolarSkyBackdrop sun={sun} hasAlert={hasAlert} />
 
       <main className="app-shell">
         <header className="top-bar-glass top-bar-clean">
@@ -564,6 +556,9 @@ export default function App() {
           setConfigPopupOpen(false);
           setForceSleep(true);
         }}
+        sun={sun}
+        sunPreviewOverride={sunPreviewOverride}
+        onSelectSunPreview={setSunPreviewOverride}
       />
 
       {isNightDimmed && (

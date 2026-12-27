@@ -279,6 +279,10 @@
   "weather": {
     "entity_id": "weather.forecast_home"
   },
+  "sun": {
+    "entity_id": "sun.sun",
+    "elevation_entity": "sensor.kitchen_led_sun_elevation"
+  },
   "kiosk": {
     "popup_idle_seconds": 45,
     "night_dim_enabled": true,

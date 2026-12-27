@@ -182,6 +182,11 @@ export interface WeatherConfig {
   entity_id: string;
 }
 
+export interface SunConfig {
+  entity_id: string;
+  elevation_entity?: string;
+}
+
 export interface KioskConfig {
   popup_idle_seconds: number;
   night_dim_enabled: boolean;
@@ -207,6 +212,7 @@ export interface DashboardConfig {
   person: PersonConfig;
   moon?: MoonConfig;
   weather?: WeatherConfig;
+  sun?: SunConfig;
   kiosk?: KioskConfig;
 }
 
@@ -398,5 +404,25 @@ export interface WeatherState {
   humidity: number | null;
   windSpeedKmh: number | null;
   pressureHpa: number | null;
+  entityId: string;
+}
+
+export type SunPhase =
+  | 'night'
+  | 'twilight'
+  | 'dawn'
+  | 'morning'
+  | 'noon'
+  | 'afternoon'
+  | 'golden'
+  | 'dusk';
+
+export interface SunState {
+  elevation: number;
+  azimuth: number;
+  rising: boolean;
+  aboveHorizon: boolean;
+  phase: SunPhase;
+  phaseLabel: string;
   entityId: string;
 }

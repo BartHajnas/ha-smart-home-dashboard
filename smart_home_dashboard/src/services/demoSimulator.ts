@@ -9,6 +9,8 @@ import {
   MoonState,
   PersonState,
   SecurityState,
+  SunPhase,
+  SunState,
   SwitchState,
   TeslaState,
   WaterState,
@@ -245,6 +247,51 @@ export function createInitialWeather(config: DashboardConfig): WeatherState {
     windSpeedKmh: 14,
     pressureHpa: 1018,
     entityId: config.weather?.entity_id || 'weather.forecast_home',
+  };
+}
+
+export function computeSunPhase(elevation: number, rising: boolean): { phase: SunPhase; phaseLabel: string } {
+  if (elevation < -12) return { phase: 'night', phaseLabel: 'Deep Night' };
+  if (elevation < -2) {
+    return rising
+      ? { phase: 'twilight', phaseLabel: 'Dawn Twilight' }
+      : { phase: 'dusk', phaseLabel: 'Dusk Twilight' };
+  }
+  if (elevation < 10) {
+    return rising
+      ? { phase: 'dawn', phaseLabel: 'Sunrise' }
+      : { phase: 'golden', phaseLabel: 'Golden Hour' };
+  }
+  if (elevation < 28) {
+    return rising
+      ? { phase: 'morning', phaseLabel: 'Morning Sun' }
+      : { phase: 'afternoon', phaseLabel: 'Afternoon Sun' };
+  }
+  return { phase: 'noon', phaseLabel: 'Midday Sky' };
+}
+
+export const SUN_DEMO_PRESETS: Record<
+  'dawn' | 'noon' | 'golden' | 'dusk' | 'night',
+  { elevation: number; azimuth: number; rising: boolean }
+> = {
+  dawn: { elevation: 4, azimuth: 95, rising: true },
+  noon: { elevation: 38, azimuth: 175, rising: true },
+  golden: { elevation: 5, azimuth: 262, rising: false },
+  dusk: { elevation: -6, azimuth: 282, rising: false },
+  night: { elevation: -24, azimuth: 345, rising: false },
+};
+
+export function createInitialSun(config: DashboardConfig): SunState {
+  const preset = SUN_DEMO_PRESETS.noon;
+  const { phase, phaseLabel } = computeSunPhase(preset.elevation, preset.rising);
+  return {
+    elevation: preset.elevation,
+    azimuth: preset.azimuth,
+    rising: preset.rising,
+    aboveHorizon: preset.elevation > 0,
+    phase,
+    phaseLabel,
+    entityId: config.sun?.entity_id || 'sun.sun',
   };
 }
 

@@ -61,20 +61,150 @@ button,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Dynamic Reactive Ambient Atmospheric Canvas */
+/* Dynamic Solar-Position Atmospheric Canvas (GPU-safe, zero blur filters) */
 .app-backdrop {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  background: linear-gradient(165deg, #06090f 0%, #090e17 50%, #05080d 100%);
+  background: #06090f;
+  --sky-top: #070c17;
+  --sky-mid: #0a1220;
+  --sky-bottom: #06090f;
+  --sun-core: rgba(148, 185, 255, 0.16);
+  --sun-halo: rgba(56, 189, 248, 0.08);
+  --horizon-tint: rgba(56, 189, 248, 0.09);
+}
+
+.sky-gradient-layer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 54%, var(--sky-bottom) 100%);
+  transition: background 1400ms ease;
+}
+
+.solar-stars-layer {
+  position: absolute;
+  inset: 0;
+  opacity: var(--stars-opacity, 0);
+  transition: opacity 1400ms ease;
+  background-image:
+    radial-gradient(1px 1px at 14% 18%, rgba(226, 232, 240, 0.85), transparent 60%),
+    radial-gradient(1.2px 1.2px at 28% 9%, rgba(191, 219, 254, 0.75), transparent 60%),
+    radial-gradient(1px 1px at 41% 24%, rgba(248, 250, 252, 0.7), transparent 60%),
+    radial-gradient(1.3px 1.3px at 58% 12%, rgba(226, 232, 240, 0.8), transparent 60%),
+    radial-gradient(1px 1px at 73% 21%, rgba(186, 230, 253, 0.75), transparent 60%),
+    radial-gradient(1.2px 1.2px at 86% 14%, rgba(248, 250, 252, 0.8), transparent 60%),
+    radial-gradient(1px 1px at 21% 38%, rgba(226, 232, 240, 0.55), transparent 60%),
+    radial-gradient(1px 1px at 67% 34%, rgba(226, 232, 240, 0.55), transparent 60%),
+    radial-gradient(1px 1px at 91% 36%, rgba(191, 219, 254, 0.55), transparent 60%);
+}
+
+.solar-position-glow {
+  position: absolute;
+  inset: -15%;
+  opacity: var(--sun-glow-opacity, 0.45);
+  transition: opacity 1200ms ease, background 1200ms ease;
+  background: radial-gradient(
+    circle 540px at var(--sun-x, 50%) var(--sun-y, 28%),
+    var(--sun-core) 0%,
+    var(--sun-halo) 38%,
+    transparent 74%
+  );
+}
+
+.solar-horizon-glow {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -12%;
+  height: 56%;
+  opacity: var(--horizon-opacity, 0.2);
+  transition: opacity 1200ms ease, background 1200ms ease;
+  background: radial-gradient(
+    ellipse 72% 85% at var(--sun-x, 50%) 100%,
+    var(--horizon-tint) 0%,
+    transparent 72%
+  );
+}
+
+.sky-phase-night {
+  --sky-top: #04070e;
+  --sky-mid: #070c18;
+  --sky-bottom: #04060b;
+  --sun-core: rgba(99, 102, 241, 0.08);
+  --sun-halo: rgba(30, 64, 175, 0.05);
+  --horizon-tint: rgba(30, 58, 138, 0.08);
+}
+
+.sky-phase-twilight {
+  --sky-top: #080d1d;
+  --sky-mid: #10172b;
+  --sky-bottom: #0a0e18;
+  --sun-core: rgba(167, 139, 250, 0.2);
+  --sun-halo: rgba(244, 114, 182, 0.11);
+  --horizon-tint: rgba(244, 114, 182, 0.18);
+}
+
+.sky-phase-dawn {
+  --sky-top: #0b1325;
+  --sky-mid: #121c30;
+  --sky-bottom: #0b101b;
+  --sun-core: rgba(253, 186, 116, 0.28);
+  --sun-halo: rgba(251, 146, 60, 0.13);
+  --horizon-tint: rgba(251, 146, 60, 0.22);
+}
+
+.sky-phase-morning {
+  --sky-top: #0a1526;
+  --sky-mid: #0e1c30;
+  --sky-bottom: #070d16;
+  --sun-core: rgba(186, 230, 253, 0.24);
+  --sun-halo: rgba(56, 189, 248, 0.12);
+  --horizon-tint: rgba(125, 211, 252, 0.12);
+}
+
+.sky-phase-noon {
+  --sky-top: #0a182c;
+  --sky-mid: #0e1e34;
+  --sky-bottom: #070d16;
+  --sun-core: rgba(147, 197, 253, 0.24);
+  --sun-halo: rgba(56, 189, 248, 0.12);
+  --horizon-tint: rgba(56, 189, 248, 0.1);
+}
+
+.sky-phase-afternoon {
+  --sky-top: #0a1525;
+  --sky-mid: #101b2d;
+  --sky-bottom: #080d16;
+  --sun-core: rgba(253, 224, 71, 0.18);
+  --sun-halo: rgba(245, 158, 11, 0.1);
+  --horizon-tint: rgba(245, 158, 11, 0.14);
+}
+
+.sky-phase-golden {
+  --sky-top: #0b1121;
+  --sky-mid: #151829;
+  --sky-bottom: #0a0c15;
+  --sun-core: rgba(251, 146, 60, 0.3);
+  --sun-halo: rgba(245, 158, 11, 0.14);
+  --horizon-tint: rgba(249, 115, 22, 0.24);
+}
+
+.sky-phase-dusk {
+  --sky-top: #070b1a;
+  --sky-mid: #101428;
+  --sky-bottom: #070911;
+  --sun-core: rgba(129, 140, 248, 0.2);
+  --sun-halo: rgba(236, 72, 153, 0.1);
+  --horizon-tint: rgba(192, 132, 252, 0.18);
 }
 
 .ambient-orb {
   position: absolute;
   border-radius: 50%;
-  opacity: 0.44;
+  opacity: 0.28;
   transition: background 950ms ease, opacity 950ms ease;
   will-change: transform;
 }
@@ -84,7 +214,7 @@ button,
   height: 780px;
   top: -260px;
   left: -180px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0.1) 38%, transparent 70%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0.08) 38%, transparent 70%);
   animation: orbDrift1 22s ease-in-out infinite;
 }
 
@@ -93,7 +223,7 @@ button,
   height: 760px;
   top: -220px;
   right: -160px;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.2) 0%, rgba(245, 158, 11, 0.07) 38%, transparent 70%);
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.18) 0%, rgba(245, 158, 11, 0.06) 38%, transparent 70%);
   animation: orbDrift2 26s ease-in-out infinite;
 }
 
@@ -102,23 +232,12 @@ button,
   height: 820px;
   bottom: -300px;
   left: 32%;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.19) 0%, rgba(16, 185, 129, 0.06) 38%, transparent 70%);
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0.05) 38%, transparent 70%);
   animation: orbDrift3 24s ease-in-out infinite;
 }
 
-.ambient-solar .orb-2 {
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.3) 0%, rgba(245, 158, 11, 0.1) 38%, transparent 70%);
-}
-
-.ambient-night .orb-1 {
-  background: radial-gradient(circle, rgba(30, 64, 175, 0.24) 0%, rgba(30, 64, 175, 0.08) 38%, transparent 70%);
-}
-.ambient-night .orb-2 {
-  opacity: 0.16;
-}
-
 .ambient-alert .orb-1 {
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.32) 0%, rgba(239, 68, 68, 0.1) 38%, transparent 70%);
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.34) 0%, rgba(239, 68, 68, 0.1) 38%, transparent 70%);
 }
 
 @keyframes orbDrift1 {
@@ -544,6 +663,12 @@ button,
 .kiosk-controls-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sun-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -3279,6 +3404,10 @@ button,
   .room-sensors-grid,
   .kiosk-controls-grid {
     grid-template-columns: 1fr;
+  }
+
+  .sun-preview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .modal-backdrop {

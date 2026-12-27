@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.5
+- Added a subtle, GPU-safe **Solar-Position Atmospheric Sky Backdrop** (`SolarSkyBackdrop`) driven by Home Assistant `sun.sun` (`elevation`, `azimuth`, `rising`) and fallback `sensor.kitchen_led_sun_elevation`, smoothly shifting horizon glow, sky tint, and stars across Night, Dawn, Morning, Noon, Golden Hour, and Dusk without any `filter: blur`.
+- Added **Solar Sky Atmosphere** live readout and phase preview buttons (`Auto`, `Dawn`, `Noon`, `Golden`, `Dusk`, `Night`) inside the Connection & Settings popup.
+
 ## 0.5.4
 - Added **Moon Phase** (`sensor.moon_phase`) and **Mini-Weather** (`weather.forecast_home`) Liquid Glass capsules in the top header with animated zero-filter SVG icons and detail popups.
 - Rebuilt the Bento grid on a unified **20-column** layout (`12/8`, `8/6/6`, `5 × 4`) so all vertical section dividers align within `0.0–0.4 px` on iPad Pro.
