@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { ArrowUpRight, PlugZap, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 import { TeslaState } from '../types';
@@ -25,7 +26,7 @@ const CHARGE_PARTICLES = [
   { left: '90%', bottom: '22%', delay: '1.3s', dur: '2.5s', size: 3 },
 ];
 
-export function TeslaCard({ tesla, onOpenDetails }: TeslaCardProps) {
+export const TeslaCard = memo(function TeslaCard({ tesla, onOpenDetails }: TeslaCardProps) {
   const isCharging = tesla.chargingState === 'Charging';
   const pulseDuration = Math.max(1.4, Math.min(3.4, 3.0 - tesla.chargingPowerKw * 0.16));
 
@@ -178,4 +179,4 @@ export function TeslaCard({ tesla, onOpenDetails }: TeslaCardProps) {
       </div>
     </LiquidCard>
   );
-}
+});

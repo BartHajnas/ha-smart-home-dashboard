@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Activity, ArrowUpRight, DoorOpen, Droplets, ShieldAlert, ShieldCheck, ShieldOff, Video } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SecurityState, SensorState } from '../types';
@@ -28,7 +28,7 @@ interface SecurityCardProps {
   onToggleGarage: () => void;
 }
 
-export function SecurityCard({ security, demoMode, liveCameras, onOpenPopup, onToggleGarage }: SecurityCardProps) {
+export const SecurityCard = memo(function SecurityCard({ security, demoMode, liveCameras, onOpenPopup, onToggleGarage }: SecurityCardProps) {
   const [camStatuses, setCamStatuses] = useState<Record<string, CameraFeedStatus>>({});
   const triggeredCount = security.sensors.filter((s) => s.triggered).length;
   const garageActive = security.garageDoor === 'open' || security.garageDoor === 'opening' || security.garageDoor === 'closing';
@@ -196,4 +196,4 @@ export function SecurityCard({ security, demoMode, liveCameras, onOpenPopup, onT
       </div>
     </LiquidCard>
   );
-}
+});

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'motion/react';
 import { ApplianceState, WaterState } from '../types';
 import { LiquidCard } from './LiquidCard';
@@ -19,7 +20,7 @@ interface AppliancesPanelProps {
   onOpenWaterDetails: () => void;
 }
 
-export function AppliancesPanel({
+export const AppliancesPanel = memo(function AppliancesPanel({
   appliances,
   water,
   onSelectAppliance,
@@ -151,4 +152,4 @@ export function AppliancesPanel({
       </div>
     </LiquidCard>
   );
-}
+});

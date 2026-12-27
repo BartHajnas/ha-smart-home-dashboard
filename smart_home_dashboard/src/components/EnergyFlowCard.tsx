@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Thermometer } from 'lucide-react';
 import { motion } from 'motion/react';
 import { EnergyState } from '../types';
@@ -183,7 +183,7 @@ interface EnergyFlowCardProps {
   onOpenDetails: () => void;
 }
 
-export function EnergyFlowCard({ energy, onOpenDetails }: EnergyFlowCardProps) {
+export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetails }: EnergyFlowCardProps) {
   const uid = useId().replace(/:/g, '');
   const glowFilterId = `fiberGlow-${uid}`;
   const solarGradId = `cometSolar-${uid}`;
@@ -477,4 +477,4 @@ export function EnergyFlowCard({ energy, onOpenDetails }: EnergyFlowCardProps) {
       </div>
     </LiquidCard>
   );
-}
+});

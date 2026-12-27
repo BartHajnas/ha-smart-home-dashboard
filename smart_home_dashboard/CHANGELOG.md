@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+- Eliminated iPad/WebKit card flickering and Heat Pump orange glow drop-outs by removing SVG `<feGaussianBlur>` from `HeatingCard`, replacing it with a zero-filter layered glow arc, removing `anim-soft-pulse` opacity cycling in `RealisticHeatPumpIcon`, and isolating `.liquid-card`, `.heating-aura`, and `.heating-inner` onto dedicated GPU layers (`isolation: isolate`, `contain: layout paint style`, `translateZ(0)`).
+- Replaced continuous `filter: blur(110px)` on `.ambient-orb` elements with soft multi-stop radial gradients and tuned `.liquid-card` backdrop blur (`16px`) to eliminate tablet GPU tile eviction during long-running kiosk sessions.
+- Filtered incoming Home Assistant WebSocket `state_changed` events to configured dashboard entities only (`collectWatchedEntities`), coalesced rapid event bursts (`120ms`), preserved `heating.mode` across transient `unavailable`/`unknown` states, and added shallow-equality bailouts + `React.memo` on all dashboard cards.
+
 ## 0.5.1
 - Fixed Supervisor camera proxy URL construction (`buildHaApiUrl`) so `/api/camera_proxy/:entityId` preserves the `/core` path prefix under `http://supervisor/core` instead of hitting `http://supervisor/api/camera_proxy/...` (404), and added upstream HTTP status logging plus a 15s snapshot timeout.
 - Replaced overlapping `setInterval` polling in `LiveCameraImage` with chained `setTimeout` scheduling so slow camera snapshots are never cancelled mid-flight.

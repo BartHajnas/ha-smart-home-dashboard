@@ -74,52 +74,51 @@ button,
 .ambient-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(110px);
-  opacity: 0.42;
+  opacity: 0.44;
   transition: background 950ms ease, opacity 950ms ease;
   will-change: transform;
 }
 
 .orb-1 {
-  width: 560px;
-  height: 560px;
-  top: -180px;
-  left: -100px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.34), transparent 70%);
+  width: 780px;
+  height: 780px;
+  top: -260px;
+  left: -180px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0.1) 38%, transparent 70%);
   animation: orbDrift1 22s ease-in-out infinite;
 }
 
 .orb-2 {
-  width: 520px;
-  height: 520px;
-  top: -120px;
-  right: -80px;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.24), transparent 70%);
+  width: 760px;
+  height: 760px;
+  top: -220px;
+  right: -160px;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.2) 0%, rgba(245, 158, 11, 0.07) 38%, transparent 70%);
   animation: orbDrift2 26s ease-in-out infinite;
 }
 
 .orb-3 {
-  width: 580px;
-  height: 580px;
-  bottom: -220px;
-  left: 36%;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.22), transparent 70%);
+  width: 820px;
+  height: 820px;
+  bottom: -300px;
+  left: 32%;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.19) 0%, rgba(16, 185, 129, 0.06) 38%, transparent 70%);
   animation: orbDrift3 24s ease-in-out infinite;
 }
 
 .ambient-solar .orb-2 {
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.36), transparent 70%);
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.3) 0%, rgba(245, 158, 11, 0.1) 38%, transparent 70%);
 }
 
 .ambient-night .orb-1 {
-  background: radial-gradient(circle, rgba(30, 64, 175, 0.28), transparent 70%);
+  background: radial-gradient(circle, rgba(30, 64, 175, 0.24) 0%, rgba(30, 64, 175, 0.08) 38%, transparent 70%);
 }
 .ambient-night .orb-2 {
   opacity: 0.16;
 }
 
 .ambient-alert .orb-1 {
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.38), transparent 70%);
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.32) 0%, rgba(239, 68, 68, 0.1) 38%, transparent 70%);
 }
 
 @keyframes orbDrift1 {
@@ -505,8 +504,13 @@ button,
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), var(--shadow-card);
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  isolation: isolate;
+  contain: layout paint style;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
   transition: border-color 260ms var(--ease-apple), box-shadow 260ms var(--ease-apple);
 }
 
@@ -1596,12 +1600,16 @@ button,
   position: absolute;
   inset: 0;
   pointer-events: none;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
   transition: background 500ms ease;
 }
 
 .heating-inner {
   position: relative;
   z-index: 3;
+  transform: translateZ(0);
   padding: 15px 16px 14px;
   display: flex;
   flex-direction: column;

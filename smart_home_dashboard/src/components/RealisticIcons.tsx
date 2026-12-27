@@ -817,14 +817,18 @@ export function RealisticHeatPumpIcon({ mode, size = 36 }: { mode: HeatPumpMode;
           <stop offset="100%" stopColor="#0f172a" />
         </linearGradient>
       </defs>
-      {active && <circle cx="24" cy="24" r="21" fill={accent} opacity="0.2" className="anim-soft-pulse" />}
+      {active && <circle cx="24" cy="24" r="21" fill={accent} opacity="0.22" />}
       {/* Architectural Daikin Altherma outdoor unit */}
       <rect x="4" y="8" width="40" height="32" rx="6" fill={`url(#hpBox-${uid})`} stroke={accent} strokeWidth="1.4" />
       <circle cx="20" cy="24" r="11" fill="#070c14" stroke="rgba(255,255,255,0.16)" strokeWidth="1.2" />
       {/* 3D Curved spinning impeller blades */}
       <g
         className={active ? 'anim-spin-slow' : undefined}
-        style={{ transformOrigin: '20px 24px', animationDuration: mode === 'eco' ? '4.8s' : '2.1s' }}
+        style={{
+          transformOrigin: '20px 24px',
+          transformBox: 'view-box',
+          animationDuration: mode === 'eco' ? '4.8s' : '2.1s',
+        }}
       >
         <path d="M20 14 C24 17 24 21.5 20 24 C16.5 21.5 16.5 17 20 14 Z" fill={active ? accent : '#475569'} />
         <path d="M28.8 29 C24.8 29.8 21.2 27.5 20 24 C23.2 22.5 27.2 25 28.8 29 Z" fill={active ? accent : '#475569'} />

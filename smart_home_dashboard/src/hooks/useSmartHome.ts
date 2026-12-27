@@ -205,6 +205,121 @@ function getWsUrl(): string {
   return url.toString();
 }
 
+function shallowEqualObject<T extends object>(a: T, b: T): boolean {
+  if (Object.is(a, b)) return true;
+  const keysA = Object.keys(a) as Array<keyof T>;
+  const keysB = Object.keys(b) as Array<keyof T>;
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.is(a[key], b[key])) return false;
+  }
+  return true;
+}
+
+function shallowEqualArrayOfObjects<T extends object>(a: T[], b: T[]): boolean {
+  if (Object.is(a, b)) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (!shallowEqualObject(a[i], b[i])) return false;
+  }
+  return true;
+}
+
+function collectWatchedEntities(cfg: DashboardConfig): Set<string> {
+  const set = new Set<string>();
+  const add = (id?: string | null) => {
+    if (typeof id === 'string' && id.trim()) set.add(id.trim());
+  };
+
+  for (const l of cfg.lights || []) {
+    add(l.entity_id);
+    for (const sub of l.sub_lights || []) add(sub.entity_id);
+  }
+  for (const s of cfg.switches || []) add(s.entity_id);
+
+  if (cfg.energy) {
+    add(cfg.energy.pv_power);
+    add(cfg.energy.house_usage);
+    add(cfg.energy.battery_soc);
+    add(cfg.energy.battery_charging);
+    add(cfg.energy.battery_discharging);
+    add(cfg.energy.battery_temp);
+    add(cfg.energy.grid_import);
+    add(cfg.energy.grid_export);
+    add(cfg.energy.solar_today);
+    add(cfg.energy.home_today);
+    add(cfg.energy.grid_import_today);
+    add(cfg.energy.grid_export_today);
+  }
+
+  if (cfg.tesla) {
+    add(cfg.tesla.battery_soc);
+    add(cfg.tesla.range);
+    add(cfg.tesla.charging_state);
+    add(cfg.tesla.charger_connected);
+    add(cfg.tesla.charging_power);
+    add(cfg.tesla.energy_added);
+    add(cfg.tesla.parking_brake);
+    add(cfg.tesla.tpms_front_left);
+    add(cfg.tesla.tpms_front_right);
+    add(cfg.tesla.tpms_rear_left);
+    add(cfg.tesla.tpms_rear_right);
+    add(cfg.tesla.charge_limit);
+    add(cfg.tesla.inside_temp);
+    add(cfg.tesla.target_temp);
+    add(cfg.tesla.climate_entity);
+    add(cfg.tesla.lock_entity);
+    add(cfg.tesla.sentry_entity);
+    add(cfg.tesla.frunk_entity);
+    add(cfg.tesla.trunk_entity);
+  }
+
+  if (cfg.security) {
+    add(cfg.security.alarm_entity);
+    add(cfg.security.garage_entity);
+    for (const c of cfg.security.cameras || []) add(c.entity_id);
+    for (const s of cfg.security.sensors || []) add(s.entity_id);
+  }
+
+  if (cfg.heating) {
+    add(cfg.heating.climate_entity);
+    add(cfg.heating.indoor_temp);
+    add(cfg.heating.outdoor_temp);
+    add(cfg.heating.supply_temp);
+    add(cfg.heating.return_temp);
+    add(cfg.heating.dhw_temp);
+    add(cfg.heating.dhw_target_entity);
+    add(cfg.heating.power_entity);
+    add(cfg.heating.cop_entity);
+    add(cfg.heating.daily_energy_entity);
+    add(cfg.heating.dhw_daily_energy_entity);
+  }
+
+  for (const a of cfg.appliances || []) {
+    add(a.state_entity);
+    add(a.progress_entity);
+    add(a.remaining_entity);
+    add(a.power_entity);
+    add(a.program_entity);
+    add(a.today_energy_entity);
+  }
+
+  if (cfg.water) {
+    add(cfg.water.today_m3_entity);
+    add(cfg.water.leak_entity);
+    add(cfg.water.flow_entity);
+    add(cfg.water.month_m3_entity);
+  }
+
+  if (cfg.person) {
+    add(cfg.person.person_entity);
+    add(cfg.person.battery_level_entity);
+    add(cfg.person.battery_state_entity);
+  }
+
+  return set;
+}
+
 export function useSmartHome() {
   const [config, setConfig] = useState<DashboardConfig>(FALLBACK_CONFIG);
   const [connectionMode, setConnectionMode] = useState<ConnectionMode>('demo');
@@ -230,7 +345,9 @@ export function useSmartHome() {
   const entityMapRef = useRef<Map<string, HAEntity>>(new Map());
   const garageTimerRef = useRef<number | null>(null);
   const configRef = useRef<DashboardConfig>(FALLBACK_CONFIG);
+  const watchedEntitiesRef = useRef<Set<string>>(collectWatchedEntities(FALLBACK_CONFIG));
   configRef.current = config;
+  watchedEntitiesRef.current = collectWatchedEntities(config);
 
   // Load config from backend
   useEffect(() => {
@@ -269,40 +386,63 @@ export function useSmartHome() {
     const map = entityMapRef.current;
     const cfg = configRef.current;
 
-    setLights((prev) =>
-      prev.map((l) => {
+    setLights((prev) => {
+      let changed = false;
+      const next = prev.map((l) => {
         const e = l.entity_id ? map.get(l.entity_id) : undefined;
-        const subLights = l.subLights?.map((sub) => {
+        let subChanged = false;
+        const nextSubLights = l.subLights?.map((sub) => {
           const se = sub.entity_id ? map.get(sub.entity_id) : undefined;
-          return { ...sub, isOn: se ? se.state === 'on' : false };
+          const subIsOn = se ? se.state === 'on' : false;
+          if (sub.isOn === subIsOn) return sub;
+          subChanged = true;
+          return { ...sub, isOn: subIsOn };
         });
+        const subLights = subChanged ? nextSubLights : l.subLights;
+
         if (!e) {
           const anySubOn = subLights?.some((s) => s.isOn) ?? false;
+          if (l.isOn === anySubOn && !subChanged) return l;
+          changed = true;
           return { ...l, isOn: anySubOn, subLights };
         }
         const isOn = e.state === 'on';
         const bri = typeof e.attributes.brightness === 'number' ? Math.round((e.attributes.brightness / 255) * 100) : l.brightness;
-        const rgb =
+        const nextBri = isOn ? Math.max(1, bri) : bri;
+        const nextRgb =
           Array.isArray(e.attributes.rgb_color) && e.attributes.rgb_color.length === 3
             ? ([Number(e.attributes.rgb_color[0]), Number(e.attributes.rgb_color[1]), Number(e.attributes.rgb_color[2])] as [number, number, number])
             : l.rgb;
+        const rgbSame = l.rgb[0] === nextRgb[0] && l.rgb[1] === nextRgb[1] && l.rgb[2] === nextRgb[2];
+        const rgb = rgbSame ? l.rgb : nextRgb;
         const colorTempKelvin = typeof e.attributes.color_temp_kelvin === 'number' ? e.attributes.color_temp_kelvin : l.colorTempKelvin;
-        return { ...l, isOn, brightness: isOn ? Math.max(1, bri) : bri, rgb, colorTempKelvin, subLights };
-      })
-    );
+        if (l.isOn === isOn && l.brightness === nextBri && rgbSame && l.colorTempKelvin === colorTempKelvin && !subChanged) {
+          return l;
+        }
+        changed = true;
+        return { ...l, isOn, brightness: nextBri, rgb, colorTempKelvin, subLights };
+      });
+      return changed ? next : prev;
+    });
 
-    setSwitches((prev) =>
-      prev.map((s) => {
+    setSwitches((prev) => {
+      let changed = false;
+      const next = prev.map((s) => {
         const e = s.entity_id ? map.get(s.entity_id) : undefined;
-        if (!e) return { ...s, isOn: false };
-        const domain = s.entity_id.split('.')[0] || 'switch';
-        const isOn =
-          domain === 'media_player'
-            ? e.state !== 'off' && e.state !== 'standby' && e.state !== 'unavailable' && e.state !== 'unknown'
-            : e.state === 'on';
+        let isOn = false;
+        if (e) {
+          const domain = s.entity_id.split('.')[0] || 'switch';
+          isOn =
+            domain === 'media_player'
+              ? e.state !== 'off' && e.state !== 'standby' && e.state !== 'unavailable' && e.state !== 'unknown'
+              : e.state === 'on';
+        }
+        if (s.isOn === isOn) return s;
+        changed = true;
         return { ...s, isOn };
-      })
-    );
+      });
+      return changed ? next : prev;
+    });
 
     setEnergy((prev) => {
       const solarW = Math.max(0, numFromEntity(map, cfg.energy.pv_power, 0));
@@ -314,7 +454,7 @@ export function useSmartHome() {
       const gridImportW = Math.max(0, numFromEntity(map, cfg.energy.grid_import, 0));
       const gridExportW = Math.max(0, numFromEntity(map, cfg.energy.grid_export, 0));
 
-      return {
+      const next: EnergyState = {
         ...prev,
         solarW,
         homeW,
@@ -331,6 +471,7 @@ export function useSmartHome() {
         gridImportTodayKwh: optionalNumFromEntity(map, cfg.energy.grid_import_today),
         gridExportTodayKwh: optionalNumFromEntity(map, cfg.energy.grid_export_today),
       };
+      return shallowEqualObject(prev, next) ? prev : next;
     });
 
     setTesla((prev) => {
@@ -382,19 +523,20 @@ export function useSmartHome() {
           ? brakeEntity.state === 'on' || brakeEntity.state === 'true' || brakeEntity.state === 'engaged'
           : false;
 
-      const tpms = {
+      const nextTpms = {
         fl: normalizeTpmsBar(numFromEntity(map, cfg.tesla.tpms_front_left, 0)),
         fr: normalizeTpmsBar(numFromEntity(map, cfg.tesla.tpms_front_right, 0)),
         rl: normalizeTpmsBar(numFromEntity(map, cfg.tesla.tpms_rear_left, 0)),
         rr: normalizeTpmsBar(numFromEntity(map, cfg.tesla.tpms_rear_right, 0)),
       };
+      const tpms = shallowEqualObject(prev.tpms, nextTpms) ? prev.tpms : nextTpms;
 
       const climateEntity = cfg.tesla.climate_entity ? map.get(cfg.tesla.climate_entity) : undefined;
       const lockEntity = cfg.tesla.lock_entity ? map.get(cfg.tesla.lock_entity) : undefined;
       const sentryEntity = cfg.tesla.sentry_entity ? map.get(cfg.tesla.sentry_entity) : undefined;
       const frunkEntity = cfg.tesla.frunk_entity ? map.get(cfg.tesla.frunk_entity) : undefined;
       const trunkEntity = cfg.tesla.trunk_entity ? map.get(cfg.tesla.trunk_entity) : undefined;
-      return {
+      const next: TeslaState = {
         ...prev,
         batterySoc,
         rangeKm: optionalNumFromEntity(map, cfg.tesla.range),
@@ -413,6 +555,7 @@ export function useSmartHome() {
         frunkOpen: frunkEntity ? frunkEntity.state === 'open' : false,
         trunkOpen: trunkEntity ? trunkEntity.state === 'open' : false,
       };
+      return shallowEqualObject(prev, next) ? prev : next;
     });
 
     setSecurity((prev) => {
@@ -429,20 +572,44 @@ export function useSmartHome() {
       if (garageRaw === 'open' || garageRaw === 'closed' || garageRaw === 'opening' || garageRaw === 'closing') {
         garageDoor = garageRaw;
       }
-      const cameras = prev.cameras.map((c) => {
+      let camChanged = false;
+      const nextCameras = prev.cameras.map((c) => {
         const e = c.entity_id ? map.get(c.entity_id) : undefined;
-        return { ...c, online: e ? e.state !== 'unavailable' : false };
+        const online = e ? e.state !== 'unavailable' : false;
+        if (c.online === online) return c;
+        camChanged = true;
+        return { ...c, online };
       });
-      const sensors = prev.sensors.map((s) => {
+      let sensorChanged = false;
+      const nextSensors = prev.sensors.map((s) => {
         const e = s.entity_id ? map.get(s.entity_id) : undefined;
-        return { ...s, triggered: e ? e.state === 'on' || e.state === 'open' || e.state === 'wet' : false };
+        const triggered = e ? e.state === 'on' || e.state === 'open' || e.state === 'wet' : false;
+        if (s.triggered === triggered) return s;
+        sensorChanged = true;
+        return { ...s, triggered };
       });
-      return { ...prev, alarmMode, hasAlarmEntity, garageDoor, cameras, sensors };
+      if (
+        prev.alarmMode === alarmMode &&
+        prev.hasAlarmEntity === hasAlarmEntity &&
+        prev.garageDoor === garageDoor &&
+        !camChanged &&
+        !sensorChanged
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        alarmMode,
+        hasAlarmEntity,
+        garageDoor,
+        cameras: camChanged ? nextCameras : prev.cameras,
+        sensors: sensorChanged ? nextSensors : prev.sensors,
+      };
     });
 
     setHeating((prev) => {
       const climate = cfg.heating.climate_entity ? map.get(cfg.heating.climate_entity) : undefined;
-      let mode: HeatPumpMode = 'off';
+      let mode: HeatPumpMode = cfg.heating.climate_entity ? prev.mode : 'off';
       if (climate?.state === 'heat') mode = 'heating';
       else if (climate?.state === 'cool') mode = 'cooling';
       else if (climate?.state === 'auto' || climate?.state === 'heat_cool') mode = 'eco';
@@ -471,7 +638,7 @@ export function useSmartHome() {
         hasDhwControl = Boolean(dhwTargetEntity);
       }
 
-      return {
+      const next: HeatingState = {
         ...prev,
         mode,
         targetTempC: targetFromClimate,
@@ -488,10 +655,11 @@ export function useSmartHome() {
         dailyEnergyKwh: optionalNumFromEntity(map, cfg.heating.daily_energy_entity),
         dhwDailyEnergyKwh: optionalNumFromEntity(map, cfg.heating.dhw_daily_energy_entity),
       };
+      return shallowEqualObject(prev, next) ? prev : next;
     });
 
-    setAppliances((prev) =>
-      prev.map((a) => {
+    setAppliances((prev) => {
+      const next = prev.map((a) => {
         const aCfg = cfg.appliances.find((c) => c.id === a.id);
         if (!aCfg) return a;
         const powerW = optionalNumFromEntity(map, aCfg.power_entity) ?? 0;
@@ -536,7 +704,7 @@ export function useSmartHome() {
             : status === 'running'
               ? 'Live load'
               : 'Idle';
-        return {
+        const nextItem: ApplianceState = {
           ...a,
           status,
           powerW,
@@ -547,14 +715,16 @@ export function useSmartHome() {
           program,
           phase,
         };
-      })
-    );
+        return shallowEqualObject(a, nextItem) ? a : nextItem;
+      });
+      return shallowEqualArrayOfObjects(prev, next) ? prev : next;
+    });
 
     setWater((prev) => {
       const todayM3 = Math.max(0, optionalNumFromEntity(map, cfg.water.today_m3_entity) ?? 0);
       const leakEntity = cfg.water.leak_entity ? map.get(cfg.water.leak_entity) : undefined;
       const leakDetected = leakEntity ? leakEntity.state === 'on' || leakEntity.state === 'wet' : false;
-      return {
+      const next: WaterState = {
         ...prev,
         todayM3,
         todayLiters: Math.round(todayM3 * 1000),
@@ -562,6 +732,7 @@ export function useSmartHome() {
         flowLMin: optionalNumFromEntity(map, cfg.water.flow_entity),
         monthM3: optionalNumFromEntity(map, cfg.water.month_m3_entity),
       };
+      return shallowEqualObject(prev, next) ? prev : next;
     });
 
     if (cfg.person) {
@@ -605,7 +776,7 @@ export function useSmartHome() {
           }
         }
 
-        return {
+        const next: PersonState = {
           ...prev,
           name:
             typeof personEntity?.attributes?.friendly_name === 'string' && personEntity.attributes.friendly_name.trim()
@@ -617,6 +788,7 @@ export function useSmartHome() {
           batteryState,
           isCharging,
         };
+        return shallowEqualObject(prev, next) ? prev : next;
       });
     }
   }, []);
@@ -647,8 +819,19 @@ export function useSmartHome() {
     }
 
     let closed = false;
+    let flushTimer: number | null = null;
     const ws = new WebSocket(getWsUrl());
     wsRef.current = ws;
+
+    const scheduleFlush = () => {
+      if (flushTimer !== null) return;
+      flushTimer = window.setTimeout(() => {
+        flushTimer = null;
+        if (!closed) {
+          applyEntityMapToState();
+        }
+      }, 120);
+    };
 
     ws.onmessage = (event) => {
       let msg: Record<string, unknown>;
@@ -689,19 +872,27 @@ export function useSmartHome() {
       if (msg.type === 'event') {
         const evt = msg.event as { data?: { new_state?: HAEntity } } | undefined;
         const newState = evt?.data?.new_state;
-        if (newState && newState.entity_id) {
+        if (newState && newState.entity_id && watchedEntitiesRef.current.has(newState.entity_id)) {
           entityMapRef.current.set(newState.entity_id, newState);
-          applyEntityMapToState();
+          scheduleFlush();
         }
       }
     };
 
     ws.onclose = () => {
+      if (flushTimer !== null) {
+        window.clearTimeout(flushTimer);
+        flushTimer = null;
+      }
       if (!closed) setHaConnected(false);
     };
 
     return () => {
       closed = true;
+      if (flushTimer !== null) {
+        window.clearTimeout(flushTimer);
+        flushTimer = null;
+      }
       ws.close();
       wsRef.current = null;
     };

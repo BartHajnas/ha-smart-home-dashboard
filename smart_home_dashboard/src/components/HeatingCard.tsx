@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef } from 'react';
+import { memo, useCallback, useId, useRef } from 'react';
 import { ArrowUpRight, Droplets, Flame, Leaf, Snowflake, Thermometer } from 'lucide-react';
 import { motion } from 'motion/react';
 import { HeatingState, HeatPumpMode } from '../types';
@@ -44,7 +44,7 @@ interface HeatingCardProps {
   onSetTarget: (tempC: number) => void;
 }
 
-export function HeatingCard({ heating, onOpenDetails, onSetTarget }: HeatingCardProps) {
+export const HeatingCard = memo(function HeatingCard({ heating, onOpenDetails, onSetTarget }: HeatingCardProps) {
   const uid = useId().replace(/:/g, '');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const draggingRef = useRef(false);
@@ -192,13 +192,6 @@ export function HeatingCard({ heating, onOpenDetails, onSetTarget }: HeatingCard
                 <stop offset="0%" stopColor="#059669" />
                 <stop offset="100%" stopColor="#34d399" />
               </linearGradient>
-              <filter id={`dialGlow-${uid}`} x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="3.5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
             </defs>
 
             {/* Precision bezel tick marks */}
@@ -219,22 +212,31 @@ export function HeatingCard({ heating, onOpenDetails, onSetTarget }: HeatingCard
             {/* Background recessed arc */}
             <path d={trackPath} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="10" strokeLinecap="round" />
 
-            {/* Glowing active thermal arc */}
+            {/* Glowing active thermal arc (zero-filter layered glow for WebKit stability) */}
             {heating.mode !== 'off' && (
-              <path
-                d={activePath}
-                fill="none"
-                stroke={
-                  heating.mode === 'cooling'
-                    ? `url(#dialGradCool-${uid})`
-                    : heating.mode === 'eco'
-                      ? `url(#dialGradEco-${uid})`
-                      : `url(#dialGradHeat-${uid})`
-                }
-                strokeWidth="10"
-                strokeLinecap="round"
-                filter={`url(#dialGlow-${uid})`}
-              />
+              <>
+                <path
+                  d={activePath}
+                  fill="none"
+                  stroke={accent}
+                  strokeWidth="18"
+                  strokeLinecap="round"
+                  opacity="0.22"
+                />
+                <path
+                  d={activePath}
+                  fill="none"
+                  stroke={
+                    heating.mode === 'cooling'
+                      ? `url(#dialGradCool-${uid})`
+                      : heating.mode === 'eco'
+                        ? `url(#dialGradEco-${uid})`
+                        : `url(#dialGradHeat-${uid})`
+                  }
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                />
+              </>
             )}
 
             {/* Current indoor temperature indicator dot */}
@@ -325,4 +327,4 @@ export function HeatingCard({ heating, onOpenDetails, onSetTarget }: HeatingCard
       </div>
     </LiquidCard>
   );
-}
+});

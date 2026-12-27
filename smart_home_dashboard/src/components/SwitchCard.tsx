@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SwitchIconType, SwitchState } from '../types';
@@ -21,7 +21,7 @@ interface SwitchCardProps {
   onOpenDetails: () => void;
 }
 
-export function SwitchCard({ item, index, onToggle, onOpenDetails }: SwitchCardProps) {
+export const SwitchCard = memo(function SwitchCard({ item, index, onToggle, onOpenDetails }: SwitchCardProps) {
   const longPressTimer = useRef<number | null>(null);
   const longPressed = useRef(false);
   const accent = getSwitchAccent(item.icon);
@@ -119,4 +119,4 @@ export function SwitchCard({ item, index, onToggle, onOpenDetails }: SwitchCardP
       </div>
     </LiquidCard>
   );
-}
+});

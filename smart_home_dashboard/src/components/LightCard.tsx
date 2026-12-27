@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { motion } from 'motion/react';
 import { LightState } from '../types';
@@ -29,7 +29,7 @@ interface LightCardProps {
   onOpenDetails: () => void;
 }
 
-export function LightCard({ light, index, onToggle, onSetBrightness, onOpenDetails }: LightCardProps) {
+export const LightCard = memo(function LightCard({ light, index, onToggle, onSetBrightness, onOpenDetails }: LightCardProps) {
   const longPressTimer = useRef<number | null>(null);
   const longPressed = useRef(false);
   const dragStartRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
@@ -169,4 +169,4 @@ export function LightCard({ light, index, onToggle, onSetBrightness, onOpenDetai
       </div>
     </LiquidCard>
   );
-}
+});
