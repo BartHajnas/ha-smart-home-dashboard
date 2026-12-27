@@ -17,8 +17,8 @@ export function getSwitchAccent(icon: SwitchIconType): string {
 interface SwitchCardProps {
   item: SwitchState;
   index: number;
-  onToggle: () => void;
-  onOpenDetails: () => void;
+  onToggle: (id: string) => void;
+  onOpenDetails: (id: string) => void;
 }
 
 export const SwitchCard = memo(function SwitchCard({ item, index, onToggle, onOpenDetails }: SwitchCardProps) {
@@ -30,7 +30,7 @@ export const SwitchCard = memo(function SwitchCard({ item, index, onToggle, onOp
     longPressed.current = false;
     longPressTimer.current = window.setTimeout(() => {
       longPressed.current = true;
-      onOpenDetails();
+      onOpenDetails(item.id);
     }, 520);
   };
 
@@ -56,12 +56,12 @@ export const SwitchCard = memo(function SwitchCard({ item, index, onToggle, onOp
           longPressed.current = false;
           return;
         }
-        onToggle();
+        onToggle(item.id);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onToggle();
+          onToggle(item.id);
         }
       }}
       onPointerDown={(e) => {
@@ -111,7 +111,7 @@ export const SwitchCard = memo(function SwitchCard({ item, index, onToggle, onOp
           onClick={(e) => {
             e.stopPropagation();
             clearPress();
-            onOpenDetails();
+            onOpenDetails(item.id);
           }}
         >
           <SlidersHorizontal size={14} />

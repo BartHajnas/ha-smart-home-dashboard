@@ -24,9 +24,9 @@ export function getLightColorCss(light: LightState): string {
 interface LightCardProps {
   light: LightState;
   index: number;
-  onToggle: () => void;
-  onSetBrightness: (brightness: number) => void;
-  onOpenDetails: () => void;
+  onToggle: (id: string) => void;
+  onSetBrightness: (id: string, brightness: number) => void;
+  onOpenDetails: (id: string) => void;
 }
 
 export const LightCard = memo(function LightCard({ light, index, onToggle, onSetBrightness, onOpenDetails }: LightCardProps) {
@@ -67,12 +67,12 @@ export const LightCard = memo(function LightCard({ light, index, onToggle, onSet
           draggedRef.current = false;
           return;
         }
-        onToggle();
+        onToggle(light.id);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onToggle();
+          onToggle(light.id);
         }
       }}
       onPointerDown={(e) => {
@@ -83,7 +83,7 @@ export const LightCard = memo(function LightCard({ light, index, onToggle, onSet
         longPressTimer.current = window.setTimeout(() => {
           if (!draggedRef.current) {
             longPressed.current = true;
-            onOpenDetails();
+            onOpenDetails(light.id);
           }
         }, 520);
       }}
@@ -99,7 +99,7 @@ export const LightCard = memo(function LightCard({ light, index, onToggle, onSet
         if (draggedRef.current) {
           const rect = e.currentTarget.getBoundingClientRect();
           const pct = Math.max(5, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
-          onSetBrightness(pct);
+          onSetBrightness(light.id, pct);
         }
       }}
       onPointerUp={() => {
@@ -161,7 +161,7 @@ export const LightCard = memo(function LightCard({ light, index, onToggle, onSet
           onClick={(e) => {
             e.stopPropagation();
             clearTimer();
-            onOpenDetails();
+            onOpenDetails(light.id);
           }}
         >
           <SlidersHorizontal size={14} />

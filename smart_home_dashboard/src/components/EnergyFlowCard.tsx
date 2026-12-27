@@ -81,7 +81,6 @@ interface FiberCometConduitProps {
   glowColor: string;
   watts: number;
   active: boolean;
-  filterId: string;
   gradId: string;
 }
 
@@ -91,7 +90,6 @@ function FiberCometConduit({
   glowColor,
   watts,
   active,
-  filterId,
   gradId,
 }: FiberCometConduitProps) {
   if (!active || Math.abs(watts) < 25) {
@@ -112,15 +110,22 @@ function FiberCometConduit({
 
   return (
     <g>
-      {/* Soft atmospheric optical bloom (no harsh dark tube) */}
+      {/* Zero-filter layered atmospheric optical bloom for WebKit GPU stability */}
       <path
         d={d}
         stroke={glowColor}
-        strokeWidth={glowWidth}
+        strokeWidth={glowWidth * 1.45}
         strokeLinecap="round"
         fill="none"
-        opacity={glowOpacity}
-        filter={`url(#${filterId})`}
+        opacity={Number((glowOpacity * 0.42).toFixed(2))}
+      />
+      <path
+        d={d}
+        stroke={glowColor}
+        strokeWidth={glowWidth * 0.72}
+        strokeLinecap="round"
+        fill="none"
+        opacity={Number((glowOpacity * 0.78).toFixed(2))}
       />
       {/* Ultra-crisp fiber-optic guide filament */}
       <path
@@ -185,7 +190,6 @@ interface EnergyFlowCardProps {
 
 export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetails }: EnergyFlowCardProps) {
   const uid = useId().replace(/:/g, '');
-  const glowFilterId = `fiberGlow-${uid}`;
   const solarGradId = `cometSolar-${uid}`;
   const battGradId = `cometBatt-${uid}`;
   const gridGradId = `cometGrid-${uid}`;
@@ -279,9 +283,6 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
             aria-hidden="true"
           >
             <defs>
-              <filter id={glowFilterId} x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="3.4" />
-              </filter>
               <linearGradient id={solarGradId} x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#f59e0b" stopOpacity="0" />
                 <stop offset="62%" stopColor="#fbbf24" stopOpacity="0.95" />
@@ -306,7 +307,6 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
               glowColor="#f59e0b"
               watts={pvToHomeW}
               active={pvToHomeW >= FLOW_THRESHOLD_W}
-              filterId={glowFilterId}
               gradId={solarGradId}
             />
             {/* Solar PV -> EcoFlow Battery */}
@@ -316,7 +316,6 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
               glowColor="#10b981"
               watts={pvToBatteryW}
               active={pvToBatteryW >= FLOW_THRESHOLD_W}
-              filterId={glowFilterId}
               gradId={battGradId}
             />
             {/* Solar PV -> Grid Export */}
@@ -326,7 +325,6 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
               glowColor="#0ea5e9"
               watts={pvToGridW}
               active={pvToGridW >= FLOW_THRESHOLD_W}
-              filterId={glowFilterId}
               gradId={gridGradId}
             />
             {/* EcoFlow Battery -> House Usage */}
@@ -336,7 +334,6 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
               glowColor="#10b981"
               watts={battToHomeW}
               active={battToHomeW >= FLOW_THRESHOLD_W}
-              filterId={glowFilterId}
               gradId={battGradId}
             />
             {/* Grid Import -> House Usage */}
@@ -346,7 +343,6 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
               glowColor="#0ea5e9"
               watts={gridToHomeW}
               active={gridToHomeW >= FLOW_THRESHOLD_W}
-              filterId={glowFilterId}
               gradId={gridGradId}
             />
             {/* Grid Import -> EcoFlow Battery (Night / Forced Grid Charging) */}
@@ -356,7 +352,6 @@ export const EnergyFlowCard = memo(function EnergyFlowCard({ energy, onOpenDetai
               glowColor="#0ea5e9"
               watts={gridToBattW}
               active={gridToBattW >= FLOW_THRESHOLD_W}
-              filterId={glowFilterId}
               gradId={gridGradId}
             />
           </svg>

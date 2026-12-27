@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.3
+- Stabilized all dashboard card callbacks in `App.tsx` with `useCallback` and updated `LightCard`/`SwitchCard` callback signatures so `React.memo` prevents unnecessary re-renders when unrelated state or the header clock updates.
+- Removed the remaining main-screen SVG `<feGaussianBlur>` filter from `EnergyFlowCard.tsx` (`FiberCometConduit`) and replaced it with a zero-filter layered optical bloom for consistent WebKit/iPadOS GPU stability.
+- Updated `ConfigInfoPopup` version label to `v0.5.3`.
+
 ## 0.5.2
 - Eliminated iPad/WebKit card flickering and Heat Pump orange glow drop-outs by removing SVG `<feGaussianBlur>` from `HeatingCard`, replacing it with a zero-filter layered glow arc, removing `anim-soft-pulse` opacity cycling in `RealisticHeatPumpIcon`, and isolating `.liquid-card`, `.heating-aura`, and `.heating-inner` onto dedicated GPU layers (`isolation: isolate`, `contain: layout paint style`, `translateZ(0)`).
 - Replaced continuous `filter: blur(110px)` on `.ambient-orb` elements with soft multi-stop radial gradients and tuned `.liquid-card` backdrop blur (`16px`) to eliminate tablet GPU tile eviction during long-running kiosk sessions.

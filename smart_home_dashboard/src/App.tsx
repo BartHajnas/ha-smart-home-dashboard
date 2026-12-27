@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { useSmartHome } from './hooks/useSmartHome';
 import { LightCard } from './components/LightCard';
@@ -76,6 +76,24 @@ export default function App() {
   const [personPopupOpen, setPersonPopupOpen] = useState(false);
   const [configPopupOpen, setConfigPopupOpen] = useState(false);
 
+  const openEnergyPopup = useCallback(() => setEnergyPopupOpen(true), []);
+  const openTeslaPopup = useCallback(() => setTeslaPopupOpen(true), []);
+  const openHeatingPopup = useCallback(() => setHeatingPopupOpen(true), []);
+  const handleSetHeatingTarget = useCallback((tempC: number) => updateHeating({ targetTempC: tempC }), [updateHeating]);
+  const openSecurityPopup = useCallback((camId?: string) => {
+    setSecurityCamId(camId || null);
+    setSecurityPopupOpen(true);
+  }, []);
+  const openWaterPopup = useCallback(() => setWaterPopupOpen(true), []);
+  const selectAppliance = useCallback((id: string) => setActiveApplianceId(id), []);
+  const openPersonPopup = useCallback(() => setPersonPopupOpen(true), []);
+  const handleLightBrightness = useCallback(
+    (id: string, brightness: number) => updateLight(id, { isOn: true, brightness }),
+    [updateLight]
+  );
+  const openLightDetails = useCallback((id: string) => setActiveLightId(id), []);
+  const openSwitchDetails = useCallback((id: string) => setActiveSwitchId(id), []);
+
   const activeLight = lights.find((l) => l.id === activeLightId) || null;
   const activeSwitch = switches.find((s) => s.id === activeSwitchId) || null;
   const activeAppliance = appliances.find((a) => a.id === activeApplianceId) || null;
@@ -111,7 +129,7 @@ export default function App() {
 
           <PersonHeaderPill
             person={person}
-            onClick={() => setPersonPopupOpen(true)}
+            onClick={openPersonPopup}
           />
 
           <div className="header-right">
@@ -138,14 +156,14 @@ export default function App() {
           <div className="span-energy">
             <EnergyFlowCard
               energy={energy}
-              onOpenDetails={() => setEnergyPopupOpen(true)}
+              onOpenDetails={openEnergyPopup}
             />
           </div>
 
           <div className="span-tesla">
             <TeslaCard
               tesla={tesla}
-              onOpenDetails={() => setTeslaPopupOpen(true)}
+              onOpenDetails={openTeslaPopup}
             />
           </div>
 
@@ -155,10 +173,7 @@ export default function App() {
               security={security}
               demoMode={demoMode}
               liveCameras={!demoMode && haConnected}
-              onOpenPopup={(camId) => {
-                setSecurityCamId(camId || null);
-                setSecurityPopupOpen(true);
-              }}
+              onOpenPopup={openSecurityPopup}
               onToggleGarage={toggleGarageDoor}
             />
           </div>
@@ -166,8 +181,8 @@ export default function App() {
           <div className="span-heating">
             <HeatingCard
               heating={heating}
-              onOpenDetails={() => setHeatingPopupOpen(true)}
-              onSetTarget={(tempC) => updateHeating({ targetTempC: tempC })}
+              onOpenDetails={openHeatingPopup}
+              onSetTarget={handleSetHeatingTarget}
             />
           </div>
 
@@ -175,8 +190,8 @@ export default function App() {
             <AppliancesPanel
               appliances={appliances}
               water={water}
-              onSelectAppliance={(id) => setActiveApplianceId(id)}
-              onOpenWaterDetails={() => setWaterPopupOpen(true)}
+              onSelectAppliance={selectAppliance}
+              onOpenWaterDetails={openWaterPopup}
             />
           </div>
 
@@ -192,9 +207,9 @@ export default function App() {
                   key={light.id}
                   light={light}
                   index={idx}
-                  onToggle={() => toggleLight(light.id)}
-                  onSetBrightness={(brightness) => updateLight(light.id, { isOn: true, brightness })}
-                  onOpenDetails={() => setActiveLightId(light.id)}
+                  onToggle={toggleLight}
+                  onSetBrightness={handleLightBrightness}
+                  onOpenDetails={openLightDetails}
                 />
               ))}
             </div>
@@ -212,8 +227,8 @@ export default function App() {
                   key={item.id}
                   item={item}
                   index={idx}
-                  onToggle={() => toggleSwitch(item.id)}
-                  onOpenDetails={() => setActiveSwitchId(item.id)}
+                  onToggle={toggleSwitch}
+                  onOpenDetails={openSwitchDetails}
                 />
               ))}
             </div>
