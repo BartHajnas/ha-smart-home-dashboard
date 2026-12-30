@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 interface AnimatedNumberProps {
   value: number;
@@ -9,6 +9,11 @@ interface AnimatedNumberProps {
   className?: string;
 }
 
+function formatNum(val: number, decimals: number, prefix: string, suffix: string): string {
+  const formatted = decimals > 0 ? val.toFixed(decimals) : Math.round(val).toString();
+  return `${prefix}${formatted}${suffix}`;
+}
+
 export function AnimatedNumber({
   value,
   decimals = 0,
@@ -17,14 +22,16 @@ export function AnimatedNumber({
   suffix = '',
   className,
 }: AnimatedNumberProps) {
-  const [display, setDisplay] = useState(value);
+  const spanRef = useRef<HTMLSpanElement | null>(null);
   const fromRef = useRef(value);
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const el = spanRef.current;
     const startVal = fromRef.current;
-    if (Math.abs(value - startVal) < 0.001) {
-      setDisplay(value);
+    if (!el || Math.abs(value - startVal) < 0.001) {
+      fromRef.current = value;
+      if (el) el.textContent = formatNum(value, decimals, prefix, suffix);
       return;
     }
 
@@ -35,12 +42,16 @@ export function AnimatedNumber({
       const eased = 1 - Math.pow(1 - t, 3);
       const next = startVal + (value - startVal) * eased;
       fromRef.current = next;
-      setDisplay(next);
+      if (spanRef.current) {
+        spanRef.current.textContent = formatNum(next, decimals, prefix, suffix);
+      }
       if (t < 1) {
         rafRef.current = requestAnimationFrame(tick);
       } else {
         fromRef.current = value;
-        setDisplay(value);
+        if (spanRef.current) {
+          spanRef.current.textContent = formatNum(value, decimals, prefix, suffix);
+        }
       }
     };
 
@@ -48,14 +59,11 @@ export function AnimatedNumber({
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [value, duration]);
+  }, [value, decimals, duration, prefix, suffix]);
 
-  const formatted = decimals > 0 ? display.toFixed(decimals) : Math.round(display).toString();
   return (
-    <span className={className}>
-      {prefix}
-      {formatted}
-      {suffix}
+    <span ref={spanRef} className={className}>
+      {formatNum(fromRef.current, decimals, prefix, suffix)}
     </span>
   );
 }

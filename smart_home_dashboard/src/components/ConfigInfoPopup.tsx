@@ -55,7 +55,7 @@ export function ConfigInfoPopup({
       open={open}
       onClose={onClose}
       title="Connection & Entity Mapping"
-      subtitle="Home Assistant Add-on Ingress configuration (v0.5.7)"
+      subtitle="Home Assistant Add-on Ingress configuration (v0.5.8)"
       accent="#38bdf8"
       icon={<Sliders size={18} />}
       badge={
@@ -131,7 +131,9 @@ export function ConfigInfoPopup({
       <div className="popup-section">
         <div className="popup-label-row">
           <span>Wall-Tablet Kiosk &amp; Screen</span>
-          <span className="popup-hint">Popup auto-close: {config.kiosk?.popup_idle_seconds ?? 45}s</span>
+          <span className="popup-hint">
+            Sleep: {Math.round((config.kiosk?.motion_sleep_seconds ?? 120) / 60)}m • Popup: {config.kiosk?.popup_idle_seconds ?? 45}s
+          </span>
         </div>
         <div className="kiosk-controls-grid">
           <button

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.8
+- **Smart Battery & GPU Optimization** (preserving all Liquid Glass styles, solar sky, and icon/energy animations):
+  - Set default automatic screen sleep to **2 minutes (`120s`)** with **True Deep-Sleep Unmount**: when asleep, the dashboard unmounts all cards, SVG `<animateMotion>`, `backdrop-filter` glass layers, and live camera streams, rendering only an OLED-black `#000000` sleep screen with a dim static clock while keeping instant PIR motion / touch wake-up.
+  - Stopped imperceptible background `.orb-1/2/3` drift under 16+ `backdrop-filter` glass layers so WebKit/iPadOS caches frosted glass instead of recomputing blur at 60–120 FPS continuously.
+  - Added `visibilitychange` background pause (`.power-paused`) to freeze animations and pause camera polling whenever the app/tab is minimized.
+  - Replaced React `setState` loops inside `requestAnimationFrame` (`AnimatedNumber`, `EnergyFlowCard` `PowerValue`) with direct DOM `textContent` updates (zero React re-renders per frame) and replaced the 5-second `idleTick` re-render interval with event-driven `setTimeout` timers.
+  - Tuned overview camera thumbnail polling from `4s` to `12s` (3× less Wi-Fi/JPEG decode power; full `MJPEG Stream` / `1s` remains instant when tapping a camera).
+
 ## 0.5.7
 - Elevated all popups to a 2026 Apple Liquid Glass showcase standard:
   - **WeatherPopup**: Condition-reactive atmospheric hero (animated CSS rain, drifting snow, clear-night stars, sunny glow) with Dew Point + **3 SVG Instruments** (Humidity circular ring, Wind Compass, Semi-Circular Analog Barometer).

@@ -25,7 +25,10 @@ import { SolarSkyBackdrop } from './components/SolarSkyBackdrop';
 function useClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000 * 15);
+    const id = window.setInterval(() => {
+      const next = new Date();
+      setNow((prev) => (prev.getMinutes() === next.getMinutes() && prev.getHours() === next.getHours() ? prev : next));
+    }, 1000 * 15);
     return () => window.clearInterval(id);
   }, []);
   return now;
@@ -96,8 +99,12 @@ export default function App() {
   const [motionSleepEnabled, setMotionSleepEnabled] = useState<boolean>(true);
   const [forceNightDim, setForceNightDim] = useState<boolean>(false);
   const [forceSleep, setForceSleep] = useState<boolean>(false);
+  const [isIdleSleeping, setIsIdleSleeping] = useState<boolean>(false);
+  const [isIdleNightDim, setIsIdleNightDim] = useState<boolean>(false);
   const [lastActivityAt, setLastActivityAt] = useState<number>(() => Date.now());
-  const [idleTick, setIdleTick] = useState<number>(() => Date.now());
+  const [isPageHidden, setIsPageHidden] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? document.hidden : false
+  );
 
   useEffect(() => {
     if (config.kiosk) {
@@ -111,23 +118,30 @@ export default function App() {
     if (lastMotionAt > 0) {
       setLastActivityAt(Date.now());
       setForceSleep(false);
+      setIsIdleSleeping(false);
       setForceNightDim(false);
+      setIsIdleNightDim(false);
     }
   }, [lastMotionAt]);
 
-  // Global touch/pointer/keyboard wake & activity tracker
+  // Global touch/pointer/keyboard wake & visibilitychange tracker (zero polling)
   useEffect(() => {
     const markActive = () => {
       setLastActivityAt(Date.now());
       setForceNightDim(false);
+      setIsIdleNightDim(false);
+      setIsIdleSleeping(false);
+    };
+    const onVisibilityChange = () => {
+      setIsPageHidden(document.hidden);
     };
     window.addEventListener('pointerdown', markActive, { passive: true });
     window.addEventListener('keydown', markActive, { passive: true });
-    const interval = window.setInterval(() => setIdleTick(Date.now()), 5000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.removeEventListener('pointerdown', markActive);
       window.removeEventListener('keydown', markActive);
-      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
@@ -288,23 +302,69 @@ export default function App() {
     selectAppliance,
   ]);
 
-  const idleSec = Math.max(0, (idleTick - lastActivityAt) / 1000);
-  const sleepAfterSec = Math.max(30, config.kiosk?.motion_sleep_seconds ?? 180);
-  const isSleeping =
-    forceSleep || (motionSleepEnabled && !demoMode && !anyMotionActive && idleSec >= sleepAfterSec);
-
+  const sleepAfterSec = Math.max(30, config.kiosk?.motion_sleep_seconds ?? 120);
   const hour = now.getHours();
   const startH = config.kiosk?.night_start_hour ?? 22;
   const endH = config.kiosk?.night_end_hour ?? 6;
   const isNightHour = startH > endH ? hour >= startH || hour < endH : hour >= startH && hour < endH;
-  const isNightDimmed = !isSleeping && (forceNightDim || (nightDimEnabled && isNightHour && idleSec >= 30));
+
+  // Event-driven 2-minute auto-sleep timer (zero polling re-renders while awake)
+  useEffect(() => {
+    if (!motionSleepEnabled || demoMode || anyMotionActive) {
+      setIsIdleSleeping(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setIsIdleSleeping(true);
+    }, sleepAfterSec * 1000);
+    return () => window.clearTimeout(timer);
+  }, [lastActivityAt, motionSleepEnabled, demoMode, anyMotionActive, sleepAfterSec]);
+
+  // Event-driven night dimmer timer (30s after last interaction during night hours)
+  useEffect(() => {
+    if (!nightDimEnabled || !isNightHour) {
+      setIsIdleNightDim(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setIsIdleNightDim(true);
+    }, 30000);
+    return () => window.clearTimeout(timer);
+  }, [lastActivityAt, nightDimEnabled, isNightHour]);
+
+  const isSleeping = forceSleep || isIdleSleeping;
+  const isNightDimmed = !isSleeping && (forceNightDim || isIdleNightDim);
   const nightDimOpacity = Math.max(0.15, Math.min(0.75, config.kiosk?.night_dim_opacity ?? 0.45));
+  const liveCamerasActive = !demoMode && haConnected && !isSleeping && !isPageHidden;
+
+  // Maximum battery-saving Deep Sleep: unmount entire dashboard, SVG animations, blur layers & cameras
+  if (isSleeping) {
+    const wakeFromSleep = () => {
+      setForceSleep(false);
+      setIsIdleSleeping(false);
+      setLastActivityAt(Date.now());
+    };
+    return (
+      <div
+        id="kiosk-sleep-overlay"
+        className="kiosk-sleep-overlay"
+        role="button"
+        tabIndex={0}
+        aria-label="Screen asleep. Tap or move to wake."
+        onClick={wakeFromSleep}
+        onKeyDown={wakeFromSleep}
+      >
+        <div className="kiosk-sleep-clock">{timeStr}</div>
+        <div className="kiosk-sleep-hint">Tap or move to wake</div>
+      </div>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
       <SolarSkyBackdrop sun={sun} hasAlert={hasAlert} />
 
-      <main className="app-shell">
+      <main className={`app-shell ${isPageHidden ? 'power-paused' : ''}`}>
         <header className="top-bar-glass top-bar-clean">
           <div className="brand-group">
             <h1 className="brand-title">{config.title}</h1>
@@ -370,7 +430,7 @@ export default function App() {
             <SecurityCard
               security={security}
               demoMode={demoMode}
-              liveCameras={!demoMode && haConnected}
+              liveCameras={liveCamerasActive}
               onOpenPopup={openSecurityPopup}
               onToggleGarage={toggleGarageDoor}
             />
@@ -481,7 +541,7 @@ export default function App() {
         garageEntity={config.security.garage_entity}
         initialCameraId={securityCamId}
         demoMode={demoMode}
-        liveCameras={!demoMode && haConnected}
+        liveCameras={liveCamerasActive}
         onToggleGarage={toggleGarageDoor}
         onSetAlarmMode={setAlarmMode}
         onToggleDemoSensor={toggleDemoSensor}
@@ -568,27 +628,6 @@ export default function App() {
           style={{ opacity: nightDimOpacity }}
           aria-hidden="true"
         />
-      )}
-
-      {isSleeping && (
-        <div
-          id="kiosk-sleep-overlay"
-          className="kiosk-sleep-overlay"
-          role="button"
-          tabIndex={0}
-          aria-label="Screen asleep. Tap or move to wake."
-          onClick={() => {
-            setForceSleep(false);
-            setLastActivityAt(Date.now());
-          }}
-          onKeyDown={() => {
-            setForceSleep(false);
-            setLastActivityAt(Date.now());
-          }}
-        >
-          <div className="kiosk-sleep-clock">{timeStr}</div>
-          <div className="kiosk-sleep-hint">Tap or move to wake</div>
-        </div>
       )}
     </MotionConfig>
   );

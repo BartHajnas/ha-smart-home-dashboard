@@ -206,7 +206,6 @@ button,
   border-radius: 50%;
   opacity: 0.28;
   transition: background 950ms ease, opacity 950ms ease;
-  will-change: transform;
 }
 
 .orb-1 {
@@ -215,7 +214,6 @@ button,
   top: -260px;
   left: -180px;
   background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0.08) 38%, transparent 70%);
-  animation: orbDrift1 22s ease-in-out infinite;
 }
 
 .orb-2 {
@@ -224,7 +222,6 @@ button,
   top: -220px;
   right: -160px;
   background: radial-gradient(circle, rgba(245, 158, 11, 0.18) 0%, rgba(245, 158, 11, 0.06) 38%, transparent 70%);
-  animation: orbDrift2 26s ease-in-out infinite;
 }
 
 .orb-3 {
@@ -233,26 +230,16 @@ button,
   bottom: -300px;
   left: 32%;
   background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0.05) 38%, transparent 70%);
-  animation: orbDrift3 24s ease-in-out infinite;
 }
 
 .ambient-alert .orb-1 {
   background: radial-gradient(circle, rgba(239, 68, 68, 0.34) 0%, rgba(239, 68, 68, 0.1) 38%, transparent 70%);
 }
 
-@keyframes orbDrift1 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(42px, 28px) scale(1.08); }
-}
-
-@keyframes orbDrift2 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-38px, 34px) scale(0.95); }
-}
-
-@keyframes orbDrift3 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(26px, -30px) scale(1.06); }
+/* Pause all CSS animations when app/tab is hidden in background */
+.power-paused,
+.power-paused * {
+  animation-play-state: paused !important;
 }
 
 /* Main Wall-Mounted iPad Pro Shell */

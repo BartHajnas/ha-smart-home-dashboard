@@ -161,7 +161,7 @@ export const SecurityCard = memo(function SecurityCard({ security, demoMode, liv
                 live={liveCameras && cam.online}
                 demoMode={demoMode}
                 online={cam.online}
-                refreshMs={4000}
+                refreshMs={12000}
                 onStatusChange={(nextStatus) => {
                   setCamStatuses((prev) => (prev[cam.id] === nextStatus ? prev : { ...prev, [cam.id]: nextStatus }));
                 }}

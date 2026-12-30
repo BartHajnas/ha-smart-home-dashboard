@@ -224,7 +224,7 @@ const FALLBACK_CONFIG: DashboardConfig = {
     night_end_hour: 6,
     night_dim_opacity: 0.45,
     motion_sleep_enabled: true,
-    motion_sleep_seconds: 180,
+    motion_sleep_seconds: 120,
     motion_entities: [
       'binary_sensor.ipad_camera_motion',
       'binary_sensor.kitchen_led_entry_motion_sensor',

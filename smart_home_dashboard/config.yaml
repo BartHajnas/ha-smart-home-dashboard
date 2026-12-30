@@ -1,6 +1,6 @@
 name: "Smart Home Dashboard"
 description: "Apple Liquid Glass Home Assistant dashboard for wall-mounted iPad Pro & mobile with Energy Flow (New House 758 G1), Tesla Model Y ESP32, Live Cameras, Security, Altherma Heat Pump, Appliances & Water."
-version: "0.5.7"
+version: "0.5.8"
 slug: "smart_home_dashboard"
 url: "https://github.com/BartHajnas/ha-smart-home-dashboard"
 arch:
@@ -235,7 +235,7 @@ options:
     night_end_hour: 6
     night_dim_opacity: 0.45
     motion_sleep_enabled: true
-    motion_sleep_seconds: 180
+    motion_sleep_seconds: 120
     motion_entities:
       - "binary_sensor.ipad_camera_motion"
       - "binary_sensor.kitchen_led_entry_motion_sensor"

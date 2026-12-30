@@ -22,13 +22,15 @@ export function formatPower(watts: number): string {
 
 function PowerValue({ watts, className }: { watts: number; className?: string }) {
   const target = Math.abs(watts);
-  const [displayW, setDisplayW] = useState(target);
+  const spanRef = useRef<HTMLSpanElement | null>(null);
   const fromRef = useRef(target);
 
   useEffect(() => {
+    const el = spanRef.current;
     const startVal = fromRef.current;
-    if (Math.abs(target - startVal) < 1) {
-      setDisplayW(target);
+    if (!el || Math.abs(target - startVal) < 1) {
+      fromRef.current = target;
+      if (el) el.textContent = formatPower(target);
       return;
     }
     const startTime = performance.now();
@@ -38,19 +40,23 @@ function PowerValue({ watts, className }: { watts: number; className?: string })
       const eased = 1 - Math.pow(1 - t, 3);
       const next = startVal + (target - startVal) * eased;
       fromRef.current = next;
-      setDisplayW(next);
+      if (spanRef.current) spanRef.current.textContent = formatPower(next);
       if (t < 1) {
         raf = requestAnimationFrame(tick);
       } else {
         fromRef.current = target;
-        setDisplayW(target);
+        if (spanRef.current) spanRef.current.textContent = formatPower(target);
       }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [target]);
 
-  return <span className={className}>{formatPower(displayW)}</span>;
+  return (
+    <span ref={spanRef} className={className}>
+      {formatPower(fromRef.current)}
+    </span>
+  );
 }
 
 /**
