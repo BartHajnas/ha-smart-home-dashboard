@@ -182,33 +182,115 @@ export function WeatherPopup({
   demoMode,
   onSelectDemoCondition,
 }: WeatherPopupProps) {
+  const hum = weather.humidity;
+  const humR = 16;
+  const humCirc = 2 * Math.PI * humR;
+  const humOffset = hum !== null ? humCirc * (1 - Math.max(0, Math.min(100, hum)) / 100) : humCirc;
+  const humLabel = hum === null ? '—' : hum < 35 ? 'Dry' : hum <= 65 ? 'Ideal' : 'Humid';
+
+  const wind = weather.windSpeedKmh;
+  const windLabel = wind === null ? '—' : wind < 8 ? 'Calm' : wind < 22 ? 'Breeze' : wind < 40 ? 'Windy' : 'Gusty';
+  const windAngle = wind !== null ? Math.min(150, -90 + (wind / 60) * 240) : -90;
+
+  const press = weather.pressureHpa;
+  const pressRatio = press !== null ? Math.max(0, Math.min(1, (press - 970) / 80)) : 0.5;
+  const pressAngle = -75 + pressRatio * 150;
+  const pressLabel = press === null ? '—' : press < 1005 ? 'Low' : press <= 1022 ? 'Normal' : 'High';
+
+  const dewPoint = hum !== null ? (weather.tempC - (100 - hum) / 5).toFixed(1) : null;
+  const isRain = weather.condition === 'rainy' || weather.condition === 'pouring' || weather.condition === 'lightning';
+  const isSnow = weather.condition === 'snowy';
+  const isNight = weather.condition === 'clear-night';
+
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Local Weather"
       subtitle={`Entity: ${weather.entityId}`}
+      accent="#38bdf8"
+      icon={<Cloud size={18} />}
+      badge={<span className="popup-badge info">{weather.label}</span>}
     >
-      <div className="weather-popup-hero">
-        <RealisticWeatherIcon condition={weather.condition} size={86} />
-        <div className="moon-popup-info">
-          <span className="weather-popup-temp">{weather.tempC.toFixed(1)}°C</span>
-          <span className="moon-popup-stage">{weather.label}</span>
+      <div className={`weather-hero-canvas cond-${weather.condition}`}>
+        {isRain && <div className="weather-rain-layer" aria-hidden="true" />}
+        {isSnow && <div className="weather-snow-layer" aria-hidden="true" />}
+        {isNight && <div className="weather-stars-layer" aria-hidden="true" />}
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, position: 'relative', zIndex: 1 }}>
+          <RealisticWeatherIcon condition={weather.condition} size={88} />
+          <div className="moon-popup-info">
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '2.8rem', fontWeight: 700, lineHeight: 1, color: '#ffffff', letterSpacing: '-0.03em' }}>
+              {weather.tempC.toFixed(1)}°
+            </span>
+            <span className="moon-popup-stage" style={{ marginTop: 4 }}>{weather.label}</span>
+            {dewPoint !== null && (
+              <span className="control-sub" style={{ marginTop: 2 }}>Dew Point {dewPoint}°C</span>
+            )}
+          </div>
         </div>
       </div>
 
       <div className="kpi-grid-3">
-        <div className="kpi-tile">
-          <span className="kpi-label"><Droplets size={11} /> Humidity</span>
-          <span className="kpi-value">{weather.humidity !== null ? `${weather.humidity}%` : '—'}</span>
+        {/* 1. Humidity Circular Gauge */}
+        <div className="kpi-tile" style={{ alignItems: 'center', textAlign: 'center' }}>
+          <span className="kpi-label"><Droplets size={11} color="#38bdf8" /> Humidity</span>
+          <div style={{ position: 'relative', width: 46, height: 46, display: 'grid', placeItems: 'center', margin: '4px 0 2px' }}>
+            <svg viewBox="0 0 42 42" width="44" height="44" aria-hidden="true">
+              <circle cx="21" cy="21" r={humR} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="4" />
+              <circle
+                cx="21"
+                cy="21"
+                r={humR}
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray={humCirc}
+                strokeDashoffset={humOffset}
+                transform="rotate(-90 21 21)"
+                style={{ transition: 'stroke-dashoffset 400ms ease' }}
+              />
+            </svg>
+            <span style={{ position: 'absolute', fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 700, color: '#ffffff' }}>
+              {hum !== null ? `${hum}%` : '—'}
+            </span>
+          </div>
+          <span className="control-sub">{humLabel}</span>
         </div>
-        <div className="kpi-tile">
-          <span className="kpi-label"><Wind size={11} /> Wind</span>
-          <span className="kpi-value">{weather.windSpeedKmh !== null ? `${weather.windSpeedKmh} km/h` : '—'}</span>
+
+        {/* 2. Wind Compass */}
+        <div className="kpi-tile" style={{ alignItems: 'center', textAlign: 'center' }}>
+          <span className="kpi-label"><Wind size={11} color="#93c5fd" /> Wind</span>
+          <svg viewBox="0 0 44 44" width="44" height="44" style={{ margin: '4px 0 2px' }} aria-hidden="true">
+            <circle cx="22" cy="22" r="17" fill="none" stroke="rgba(147,197,253,0.22)" strokeWidth="1.5" strokeDasharray="2 3" />
+            <text x="22" y="9" textAnchor="middle" fill="#64748b" fontSize="6" fontFamily="JetBrains Mono, monospace">N</text>
+            <g transform={`rotate(${windAngle} 22 22)`} style={{ transition: 'transform 450ms ease' }}>
+              <line x1="22" y1="22" x2="22" y2="9" stroke="#93c5fd" strokeWidth="2.2" strokeLinecap="round" />
+              <circle cx="22" cy="22" r="2.5" fill="#e0f2fe" />
+            </g>
+          </svg>
+          <span className="kpi-value" style={{ fontSize: '0.92rem' }}>
+            {wind !== null ? `${wind} km/h` : '—'}
+          </span>
+          <span className="control-sub">{windLabel}</span>
         </div>
-        <div className="kpi-tile">
-          <span className="kpi-label"><Gauge size={11} /> Pressure</span>
-          <span className="kpi-value">{weather.pressureHpa !== null ? `${weather.pressureHpa} hPa` : '—'}</span>
+
+        {/* 3. Analog Barometer */}
+        <div className="kpi-tile" style={{ alignItems: 'center', textAlign: 'center' }}>
+          <span className="kpi-label"><Gauge size={11} color="#34d399" /> Barometer</span>
+          <svg viewBox="0 0 54 34" width="52" height="34" style={{ margin: '6px 0 4px' }} aria-hidden="true">
+            <path d="M 7 29 A 20 20 0 0 1 47 29" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4" strokeLinecap="round" />
+            <path d="M 17 11 A 20 20 0 0 1 37 11" fill="none" stroke="rgba(52,211,153,0.35)" strokeWidth="4" strokeLinecap="round" />
+            <g transform={`rotate(${pressAngle} 27 29)`} style={{ transition: 'transform 450ms ease' }}>
+              <line x1="27" y1="29" x2="27" y2="12" stroke="#34d399" strokeWidth="2.2" strokeLinecap="round" />
+              <circle cx="27" cy="29" r="2.8" fill="#a7f3d0" />
+            </g>
+          </svg>
+          <span className="kpi-value" style={{ fontSize: '0.92rem' }}>
+            {press !== null ? `${press} hPa` : '—'}
+          </span>
+          <span className="control-sub">{pressLabel}</span>
         </div>
       </div>
 

@@ -644,6 +644,7 @@ button,
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .room-sensor-temp {
@@ -652,12 +653,14 @@ button,
   font-size: 0.86rem;
   font-weight: 700;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .room-sensor-hum {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: #7dd3fc;
+  white-space: nowrap;
 }
 
 .kiosk-controls-grid {
@@ -2628,22 +2631,72 @@ button,
 }
 
 .modal-panel {
+  position: relative;
   width: 100%;
-  max-width: 490px;
+  max-width: 500px;
   max-height: 90vh;
   overflow-y: auto;
+  overflow-x: hidden;
   border-radius: 28px;
-  background: var(--glass-bg-modal);
+  background: linear-gradient(165deg, rgba(16, 23, 38, 0.95), rgba(9, 13, 22, 0.98));
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: var(--glass-specular), var(--shadow-modal);
   padding: 20px 24px 24px;
   display: flex;
   flex-direction: column;
-  gap: 17px;
+  gap: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+}
+
+.modal-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-panel::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.26);
+  border-radius: 999px;
 }
 
 .modal-panel.modal-wide {
-  max-width: 610px;
+  max-width: 630px;
+}
+
+.modal-accent-wash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 180px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 85% 90% at 50% -10%,
+    color-mix(in srgb, var(--modal-accent, #38bdf8) 18%, transparent),
+    transparent 74%
+  );
+  z-index: 0;
+}
+
+.modal-accent-line {
+  position: absolute;
+  top: 0;
+  left: 26px;
+  right: 26px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--modal-accent, #38bdf8) 65%, rgba(255, 255, 255, 0.5)),
+    transparent
+  );
+  z-index: 1;
+}
+
+.modal-panel > *:not(.modal-accent-wash):not(.modal-accent-line) {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
 }
 
 .modal-grab-bar {
@@ -2659,18 +2712,49 @@ button,
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
+}
+
+.modal-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.modal-header-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--modal-accent, #38bdf8);
+  background: color-mix(in srgb, var(--modal-accent, #38bdf8) 15%, rgba(255, 255, 255, 0.05));
+  border: 1px solid color-mix(in srgb, var(--modal-accent, #38bdf8) 38%, rgba(255, 255, 255, 0.12));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.modal-header-titles {
+  min-width: 0;
+}
+
+.modal-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .modal-title {
-  font-size: 1.22rem;
+  font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: #ffffff;
 }
 
 .modal-subtitle {
-  font-size: 0.79rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
   margin-top: 2px;
 }
@@ -3069,17 +3153,38 @@ button,
 .kpi-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
 .kpi-tile {
-  padding: 13px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
-.kpi-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
-.kpi-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 1.22rem; font-weight: 600; color: #ffffff; }
+.kpi-tile .control-sub {
+  overflow-wrap: anywhere;
+}
+
+.kpi-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.69rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.22rem;
+  font-weight: 600;
+  color: #ffffff;
+}
 
 .breakdown-bar { height: 10px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.08); overflow: hidden; display: flex; }
 
@@ -3103,15 +3208,672 @@ button,
 }
 
 .switch-hero-preview {
-  height: 126px;
-  border-radius: var(--radius-inner);
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  min-height: 124px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(15, 23, 42, 0.42));
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   overflow: hidden;
+}
+
+/* Shared Liquid Glass Popup Primitives (v0.5.6) */
+.popup-hero-card {
+  position: relative;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.055), rgba(9, 14, 24, 0.72));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.popup-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.popup-badge.ok {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.popup-badge.warn {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.popup-badge.crit {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.46);
+}
+
+.popup-badge.info {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.popup-badge.muted {
+  color: #94a3b8;
+  background: rgba(148, 163, 184, 0.1);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.popup-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.popup-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 420ms var(--ease-apple);
+}
+
+.popup-details-drawer {
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(7, 11, 19, 0.62);
+  overflow: hidden;
+}
+
+.popup-details-drawer summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+
+.popup-details-drawer summary::-webkit-details-marker {
+  display: none;
+}
+
+.popup-details-drawer summary::after {
+  content: '▾';
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  transition: transform 200ms ease;
+}
+
+.popup-details-drawer[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.popup-details-drawer .config-code-box {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 0;
+}
+
+/* HomeKit-inspired Luminous Tactile Pill Slider */
+.luminous-slider-wrap {
+  position: relative;
+  height: 40px;
+  border-radius: 14px;
+  background: rgba(7, 11, 19, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+}
+
+.luminous-slider-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  border-radius: 13px;
+  pointer-events: none;
+  transition: width 80ms linear, background 200ms ease;
+}
+
+.luminous-slider-track-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.34;
+}
+
+.luminous-slider-text {
+  position: relative;
+  z-index: 1;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #f8fafc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.luminous-slider-val {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.luminous-slider-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+  margin: 0;
+}
+
+/* Scene Preset Cards (LightPopup) */
+.scene-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.scene-preset-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.scene-preset-card:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.scene-preset-orb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.scene-preset-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.scene-preset-meta {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+/* Energy Self-Sufficiency Hero */
+.energy-hero-grid {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.energy-ring-wrap {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  display: grid;
+  place-items: center;
+}
+
+.energy-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.energy-ring-pct {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.energy-ring-sub {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* Heating Thermostat Dial Hero & DHW Tank */
+.thermostat-hero-grid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.thermostat-dial-wrap {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.thermostat-dial-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.dhw-tank-card {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(249, 115, 22, 0.08), rgba(15, 23, 42, 0.52));
+  border: 1px solid rgba(249, 115, 22, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Security Rich Sensor Tile */
+.sensor-tile-rich {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.sensor-tile-rich.triggered {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.42);
+}
+
+.sensor-icon-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  color: #7dd3fc;
+  flex-shrink: 0;
+}
+
+.sensor-tile-rich.triggered .sensor-icon-badge {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fca5a5;
+}
+
+/* Appliance Connected Timeline */
+.appliance-timeline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  padding: 4px 2px;
+  gap: 4px;
+}
+
+.appliance-timeline::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  z-index: 0;
+}
+
+.appliance-step-node {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  position: relative;
+  z-index: 1;
+}
+
+.appliance-step-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-muted);
+}
+
+.appliance-step-node.done .appliance-step-dot {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: #10b981;
+  color: #6ee7b7;
+}
+
+.appliance-step-node.current .appliance-step-dot {
+  background: rgba(56, 189, 248, 0.28);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.appliance-step-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.appliance-step-node.done .appliance-step-label {
+  color: #a7f3d0;
+}
+
+.appliance-step-node.current .appliance-step-label {
+  color: #bae6fd;
+}
+
+/* Sky Swatch Dot (ConfigInfoPopup) */
+.sky-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* Luminous Slider Thumb Pill (v0.5.7) */
+.luminous-slider-thumb {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  width: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+  transform: translateX(-6px);
+  pointer-events: none;
+  z-index: 1;
+  transition: left 80ms linear;
+}
+
+/* Weather Atmospheric Hero Canvas (v0.5.7, zero blur) */
+.weather-hero-canvas {
+  position: relative;
+  padding: 20px 22px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  background: linear-gradient(145deg, rgba(16, 29, 52, 0.9), rgba(8, 13, 24, 0.95));
+}
+
+.weather-hero-canvas.cond-sunny {
+  background: radial-gradient(circle at 22% 40%, rgba(251, 191, 36, 0.24), rgba(14, 29, 52, 0.92) 68%);
+}
+
+.weather-hero-canvas.cond-partlycloudy,
+.weather-hero-canvas.cond-cloudy,
+.weather-hero-canvas.cond-fog,
+.weather-hero-canvas.cond-windy {
+  background: radial-gradient(circle at 24% 45%, rgba(56, 189, 248, 0.2), rgba(13, 22, 38, 0.94) 72%);
+}
+
+.weather-hero-canvas.cond-rainy,
+.weather-hero-canvas.cond-pouring,
+.weather-hero-canvas.cond-lightning {
+  background: radial-gradient(circle at 24% 40%, rgba(59, 130, 246, 0.22), rgba(8, 15, 30, 0.96) 74%);
+}
+
+.weather-hero-canvas.cond-snowy {
+  background: radial-gradient(circle at 24% 40%, rgba(186, 230, 253, 0.22), rgba(12, 20, 36, 0.95) 74%);
+}
+
+.weather-hero-canvas.cond-clear-night {
+  background: radial-gradient(circle at 24% 40%, rgba(99, 102, 241, 0.2), rgba(5, 9, 18, 0.97) 74%);
+}
+
+.weather-rain-layer,
+.weather-snow-layer,
+.weather-stars-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.weather-rain-layer {
+  background-image:
+    repeating-linear-gradient(
+      105deg,
+      transparent 0px,
+      transparent 16px,
+      rgba(125, 211, 252, 0.16) 16px,
+      rgba(125, 211, 252, 0.16) 17.5px
+    );
+  background-size: 200% 200%;
+  animation: weatherRainFall 1.3s linear infinite;
+}
+
+.weather-snow-layer {
+  background-image:
+    radial-gradient(1.5px 1.5px at 15% 25%, rgba(248, 250, 252, 0.65), transparent 60%),
+    radial-gradient(2px 2px at 35% 65%, rgba(224, 242, 254, 0.55), transparent 60%),
+    radial-gradient(1.5px 1.5px at 58% 35%, rgba(248, 250, 252, 0.6), transparent 60%),
+    radial-gradient(2px 2px at 78% 72%, rgba(224, 242, 254, 0.55), transparent 60%),
+    radial-gradient(1.5px 1.5px at 90% 20%, rgba(248, 250, 252, 0.5), transparent 60%);
+  animation: weatherSnowDrift 6s linear infinite;
+}
+
+.weather-stars-layer {
+  background-image:
+    radial-gradient(1.2px 1.2px at 14% 22%, rgba(248, 250, 252, 0.85), transparent 60%),
+    radial-gradient(1px 1px at 32% 14%, rgba(191, 219, 254, 0.75), transparent 60%),
+    radial-gradient(1.3px 1.3px at 54% 28%, rgba(248, 250, 252, 0.8), transparent 60%),
+    radial-gradient(1px 1px at 71% 16%, rgba(191, 219, 254, 0.7), transparent 60%),
+    radial-gradient(1.2px 1.2px at 86% 32%, rgba(248, 250, 252, 0.85), transparent 60%),
+    radial-gradient(1px 1px at 64% 68%, rgba(226, 232, 240, 0.6), transparent 60%);
+}
+
+@keyframes weatherRainFall {
+  0% { background-position: 0% 0%; }
+  100% { background-position: -36px 72px; }
+}
+
+@keyframes weatherSnowDrift {
+  0% { transform: translateY(-10px) translateX(0); opacity: 0.7; }
+  50% { transform: translateY(6px) translateX(6px); opacity: 1; }
+  100% { transform: translateY(20px) translateX(-4px); opacity: 0.7; }
+}
+
+/* Tesla Showroom Hero & 10-Cell Segmented EV Bar (v0.5.7) */
+.tesla-showroom-hero {
+  position: relative;
+  padding: 16px 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+  background: #0a101c;
+}
+
+.tesla-showroom-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 58%;
+  opacity: 0.34;
+  pointer-events: none;
+}
+
+.tesla-showroom-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(95deg, rgba(6, 10, 18, 0.94) 18%, rgba(6, 10, 18, 0.64) 64%, rgba(6, 10, 18, 0.88) 100%);
+  pointer-events: none;
+}
+
+.ev-cell-bar {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.ev-cell {
+  height: 8px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 300ms ease, border-color 300ms ease;
+}
+
+.ev-cell.filled {
+  background: linear-gradient(180deg, #60a5fa, #0284c7);
+  border-color: rgba(147, 197, 253, 0.5);
+}
+
+.ev-cell.filled.charging {
+  background: linear-gradient(180deg, #34d399, #059669);
+  border-color: rgba(110, 231, 183, 0.55);
+}
+
+.ev-cell.active-tip {
+  animation: evCellPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes evCellPulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* Camera Viewfinder Corners (SecurityPopup) */
+.cam-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 2;
+  border-color: rgba(255, 255, 255, 0.42);
+  border-style: solid;
+  border-width: 0;
+}
+
+.cam-corner.tl { top: 10px; left: 10px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 4px; }
+.cam-corner.tr { top: 10px; right: 10px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 4px; }
+.cam-corner.bl { bottom: 38px; left: 10px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 4px; }
+.cam-corner.br { bottom: 38px; right: 10px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 4px; }
+
+/* Water Wave Drift & Person Radar Pulse */
+.water-wave-svg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 200%;
+  height: 76%;
+  pointer-events: none;
+  animation: waterWaveDrift 8s linear infinite;
+}
+
+.water-wave-svg.slow {
+  animation: waterWaveDrift 12s linear infinite reverse;
+}
+
+@keyframes waterWaveDrift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.radar-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0.35;
+  pointer-events: none;
+  animation: radarPulse 2.8s ease-out infinite;
+}
+
+@keyframes radarPulse {
+  0% { transform: scale(0.92); opacity: 0.55; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+
+/* Light Cone Beam */
+.light-cone-beam {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 240px;
+  height: 100%;
+  transform: translateX(-50%);
+  clip-path: polygon(38% 0%, 62% 0%, 96% 100%, 4% 100%);
+  pointer-events: none;
+  transition: opacity 260ms ease, background 260ms ease;
 }
 
 /* =========================================================
@@ -3406,8 +4168,21 @@ button,
     grid-template-columns: 1fr;
   }
 
-  .sun-preview-grid {
+  .sun-preview-grid,
+  .scene-preset-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .energy-hero-grid {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .thermostat-hero-grid {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
 
   .modal-backdrop {
@@ -3494,7 +4269,12 @@ button,
   .tesla-battery-cell-pulse,
   .tpms-dot.crit,
   .tpms-wheel-card.crit,
-  .appliance-bar-fill.shimmer::after {
+  .appliance-bar-fill.shimmer::after,
+  .weather-rain-layer,
+  .weather-snow-layer,
+  .ev-cell.active-tip,
+  .water-wave-svg,
+  .radar-ring {
     animation: none !important;
   }
 }

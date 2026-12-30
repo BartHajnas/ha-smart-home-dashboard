@@ -1,4 +1,4 @@
-import { Clock, Power } from 'lucide-react';
+import { Clock, Power, ToggleRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SwitchState } from '../types';
 import { Modal } from './Modal';
@@ -37,6 +37,15 @@ export function SwitchPopup({ item, onClose, onToggle, onSetAutoOff }: SwitchPop
       onClose={onClose}
       title={item?.name || 'Device'}
       subtitle={item ? `Entity: ${item.entity_id}` : undefined}
+      accent={item?.isOn ? accent : '#64748b'}
+      icon={<ToggleRight size={18} />}
+      badge={
+        item ? (
+          <span className={`popup-badge ${item.isOn ? 'ok' : 'muted'}`}>
+            {item.isOn ? 'Active' : 'Standby'}
+          </span>
+        ) : undefined
+      }
     >
       {item && (
         <>
@@ -44,11 +53,26 @@ export function SwitchPopup({ item, onClose, onToggle, onSetAutoOff }: SwitchPop
             className="switch-hero-preview"
             style={{
               background: item.isOn
-                ? `radial-gradient(circle at 50% 45%, ${accent}33, rgba(15, 23, 42, 0.35) 70%)`
+                ? `radial-gradient(circle at 50% 45%, ${accent}38, rgba(15, 23, 42, 0.44) 72%)`
                 : undefined,
             }}
           >
-            <RealisticSwitchIcon icon={item.icon} isOn={item.isOn} size={92} />
+            <div
+              style={{
+                position: 'relative',
+                width: 108,
+                height: 108,
+                borderRadius: '50%',
+                display: 'grid',
+                placeItems: 'center',
+                color: accent,
+                border: item.isOn ? `1.5px solid ${accent}66` : '1px solid rgba(255,255,255,0.08)',
+                background: item.isOn ? `radial-gradient(circle, ${accent}22, transparent 70%)` : 'transparent',
+              }}
+            >
+              {item.isOn && <span className="radar-ring" aria-hidden="true" />}
+              <RealisticSwitchIcon icon={item.icon} isOn={item.isOn} size={86} />
+            </div>
           </div>
 
           <div className="kpi-grid-2">
@@ -59,7 +83,7 @@ export function SwitchPopup({ item, onClose, onToggle, onSetAutoOff }: SwitchPop
               </span>
             </div>
             <div className="kpi-tile">
-              <span className="kpi-label">Last Changed</span>
+              <span className="kpi-label"><Clock size={12} color={accent} /> Last Changed</span>
               <span className="kpi-value" style={{ fontSize: '1.05rem' }}>
                 {formatElapsed(item.lastChanged)}
               </span>
@@ -81,10 +105,21 @@ export function SwitchPopup({ item, onClose, onToggle, onSetAutoOff }: SwitchPop
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <Clock size={14} /> Auto-off timer
               </span>
-              <span className="popup-value-mono">
+              <span className={`popup-badge ${item.autoOffMinutes ? 'info' : 'muted'}`}>
                 {item.autoOffMinutes ? `${item.autoOffMinutes} min` : 'Disabled'}
               </span>
             </div>
+            {item.autoOffMinutes && (
+              <div className="popup-bar-track" style={{ height: 5, marginTop: 0 }}>
+                <div
+                  className="popup-bar-fill"
+                  style={{
+                    width: `${Math.min(100, (item.autoOffMinutes / 60) * 100)}%`,
+                    background: '#38bdf8',
+                  }}
+                />
+              </div>
+            )}
             <div className="segmented-glass-track">
               {TIMER_OPTIONS.map((opt) => (
                 <button

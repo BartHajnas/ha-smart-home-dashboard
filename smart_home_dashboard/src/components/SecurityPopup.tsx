@@ -70,6 +70,7 @@ export function SecurityPopup({
           ? 'CONNECTING'
           : 'OFFLINE';
   const statusClass = effectiveStatus === 'live' ? '' : effectiveStatus;
+  const triggeredCount = security.sensors.filter((s) => s.triggered).length;
 
   return (
     <Modal
@@ -77,6 +78,15 @@ export function SecurityPopup({
       onClose={onClose}
       title="Security & Access"
       subtitle="Live cameras, alarm system, garage door, doors, motion & water leak"
+      accent={triggeredCount > 0 ? '#ef4444' : '#38bdf8'}
+      icon={<Shield size={18} />}
+      badge={
+        triggeredCount > 0 ? (
+          <span className="popup-badge crit">{triggeredCount} Alert{triggeredCount > 1 ? 's' : ''}</span>
+        ) : (
+          <span className="popup-badge ok">All Clear</span>
+        )
+      }
       wide
     >
       {activeCam && (
@@ -112,6 +122,10 @@ export function SecurityPopup({
             </button>
           </div>
           <div className="camera-viewer-large">
+            <span className="cam-corner tl" aria-hidden="true" />
+            <span className="cam-corner tr" aria-hidden="true" />
+            <span className="cam-corner bl" aria-hidden="true" />
+            <span className="cam-corner br" aria-hidden="true" />
             <LiveCameraImage
               entityId={activeCam.entity_id}
               fallbackUrl={activeCam.previewUrl}
@@ -163,13 +177,39 @@ export function SecurityPopup({
         </div>
       )}
 
-      <div className="garage-popup-panel">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+      <div
+        className="garage-popup-panel"
+        style={{
+          background:
+            security.garageDoor === 'open'
+              ? 'linear-gradient(145deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.55))'
+              : 'linear-gradient(145deg, rgba(16, 185, 129, 0.08), rgba(15, 23, 42, 0.55))',
+          borderColor:
+            security.garageDoor === 'open'
+              ? 'rgba(245, 158, 11, 0.36)'
+              : 'rgba(255, 255, 255, 0.11)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1, minWidth: 0 }}>
           <RealisticGarageDoorIcon state={security.garageDoor} size={56} />
-          <div>
-            <div style={{ fontWeight: 600, fontSize: '0.96rem' }}>Garage Door</div>
-            <div className="control-sub" style={{ marginTop: 2 }}>
-              {garageEntity} • {security.garageDoor.toUpperCase()}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontWeight: 700, fontSize: '0.96rem' }}>Garage Door</span>
+              <span className={`popup-badge ${security.garageDoor === 'open' ? 'warn' : 'ok'}`}>
+                {security.garageDoor.toUpperCase()}
+              </span>
+            </div>
+            <div className="control-sub" style={{ marginTop: 3 }}>
+              {garageEntity}
+            </div>
+            <div className="popup-bar-track" style={{ height: 5, marginTop: 6, maxWidth: 180 }}>
+              <div
+                className="popup-bar-fill"
+                style={{
+                  width: security.garageDoor === 'open' ? '100%' : isBusy ? '50%' : '8%',
+                  background: security.garageDoor === 'open' ? '#f59e0b' : isBusy ? '#38bdf8' : '#10b981',
+                }}
+              />
             </div>
           </div>
         </div>
@@ -187,7 +227,9 @@ export function SecurityPopup({
 
       <div className="popup-section">
         <div className="popup-label-row">
-          <span>Door, Motion &amp; Water Leak Sensors</span>
+          <span>
+            Door, Motion &amp; Water Leak Sensors ({security.sensors.length - triggeredCount}/{security.sensors.length} Secure)
+          </span>
           {demoMode && <span className="control-sub">Tap any sensor to simulate alert</span>}
         </div>
         <div className="sensor-list-popup">
@@ -196,21 +238,25 @@ export function SecurityPopup({
               key={sensor.id}
               type="button"
               whileTap={demoMode ? { scale: 0.97 } : undefined}
-              className={`sensor-row-btn ${sensor.triggered ? 'triggered' : ''}`}
+              className={`sensor-tile-rich ${sensor.triggered ? 'triggered' : ''}`}
               onClick={() => demoMode && onToggleDemoSensor(sensor.id)}
-              style={!demoMode ? { cursor: 'default' } : undefined}
+              style={!demoMode ? { cursor: 'default' } : { cursor: 'pointer' }}
             >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                {sensor.kind === 'door' ? (
-                  <DoorOpen size={15} />
-                ) : sensor.kind === 'leak' ? (
-                  <Droplets size={15} />
-                ) : (
-                  <Activity size={15} />
-                )}
-                <span>{sensor.name}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                <span className="sensor-icon-badge">
+                  {sensor.kind === 'door' ? (
+                    <DoorOpen size={15} />
+                  ) : sensor.kind === 'leak' ? (
+                    <Droplets size={15} />
+                  ) : (
+                    <Activity size={15} />
+                  )}
+                </span>
+                <span style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {sensor.name}
+                </span>
               </span>
-              <span className="popup-value-mono" style={{ fontSize: '0.76rem' }}>
+              <span className={`popup-badge ${sensor.triggered ? 'crit' : 'ok'}`}>
                 {formatSensorState(sensor).toUpperCase()}
               </span>
             </motion.button>

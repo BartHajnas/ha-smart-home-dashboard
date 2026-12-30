@@ -1,3 +1,4 @@
+import { Droplets, Gauge, Waves, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 import { ApplianceState, ApplianceStatus, WaterState } from '../types';
 import { Modal } from './Modal';
@@ -34,6 +35,19 @@ export function AppliancePopup({ appliance, onClose, demoMode, onSetDemoStatus }
               ? 1
               : 0;
 
+  const ringR = 46;
+  const ringCirc = 2 * Math.PI * ringR;
+  const ringPct = appliance
+    ? appliance.hasProgressSensor
+      ? appliance.progress
+      : appliance.status === 'running'
+        ? Math.min(100, Math.max(15, (appliance.powerW / 1800) * 100))
+        : appliance.status === 'done'
+          ? 100
+          : 0
+    : 0;
+  const ringOffset = ringCirc * (1 - ringPct / 100);
+
   return (
     <Modal
       open={Boolean(appliance)}
@@ -48,22 +62,60 @@ export function AppliancePopup({ appliance, onClose, demoMode, onSetDemoStatus }
               : 'Live power monitor'
           : undefined
       }
+      accent={accent}
+      badge={
+        appliance ? (
+          <span
+            className={`popup-badge ${
+              appliance.status === 'running'
+                ? 'info'
+                : appliance.status === 'done'
+                  ? 'ok'
+                  : 'muted'
+            }`}
+          >
+            {appliance.status.toUpperCase()}
+          </span>
+        ) : undefined
+      }
     >
       {appliance && (
         <>
           <div
-            className="switch-hero-preview"
+            className="popup-hero-card"
             style={{
-              background: `radial-gradient(circle at 50% 45%, ${accent}2e, rgba(15, 23, 42, 0.38) 72%)`,
-              gap: 20,
+              background: `radial-gradient(circle at 28% 50%, ${accent}26, rgba(15, 23, 42, 0.56) 72%)`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 22,
             }}
           >
-            <RealisticApplianceIcon icon={appliance.icon} status={appliance.status} size={78} />
+            <div style={{ position: 'relative', width: 108, height: 108, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+              <svg viewBox="0 0 108 108" width="108" height="108" style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
+                <circle cx="54" cy="54" r={ringR} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
+                <circle
+                  cx="54"
+                  cy="54"
+                  r={ringR}
+                  fill="none"
+                  stroke={accent}
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCirc}
+                  strokeDashoffset={ringOffset}
+                  transform="rotate(-90 54 54)"
+                  style={{ transition: 'stroke-dashoffset 450ms ease, stroke 300ms ease' }}
+                />
+              </svg>
+              <RealisticApplianceIcon icon={appliance.icon} status={appliance.status} size={66} />
+            </div>
+
             <div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '2rem', fontWeight: 600 }}>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '2.1rem', fontWeight: 700, lineHeight: 1.05 }}>
                 {appliance.hasProgressSensor ? `${appliance.progress}%` : `${appliance.powerW} W`}
               </div>
-              <div className="control-sub">
+              <div className="control-sub" style={{ marginTop: 4 }}>
                 {appliance.hasProgressSensor
                   ? appliance.status === 'running'
                     ? appliance.remainingMinutes > 0
@@ -79,36 +131,37 @@ export function AppliancePopup({ appliance, onClose, demoMode, onSetDemoStatus }
             </div>
           </div>
 
-          <div className="appliance-bar-track" style={{ height: 9 }}>
+          <div className="appliance-bar-track" style={{ height: 8 }}>
             <motion.div
               className={`appliance-bar-fill ${appliance.status === 'running' ? 'shimmer' : ''}`}
-              animate={{ width: `${appliance.progress}%` }}
+              animate={{ width: `${ringPct}%` }}
               transition={{ type: 'spring', stiffness: 220, damping: 28 }}
               style={{ background: accent }}
             />
           </div>
 
           {appliance.hasProgressSensor && (
-            <div className="phase-steps-row">
+            <div className="appliance-timeline">
               {PHASES.map((label, idx) => (
-                <span
+                <div
                   key={label}
-                  className={`phase-step ${idx <= activeStep ? 'done' : ''} ${idx === activeStep && appliance.status === 'running' ? 'current' : ''}`}
+                  className={`appliance-step-node ${idx <= activeStep ? 'done' : ''} ${idx === activeStep && appliance.status === 'running' ? 'current' : ''}`}
                 >
-                  {label}
-                </span>
+                  <span className="appliance-step-dot">{idx < activeStep || appliance.status === 'done' ? '✓' : idx + 1}</span>
+                  <span className="appliance-step-label">{label}</span>
+                </div>
               ))}
             </div>
           )}
 
           <div className="kpi-grid-2">
             <div className="kpi-tile">
-              <span className="kpi-label">Live Power</span>
+              <span className="kpi-label"><Zap size={12} color={accent} /> Live Power</span>
               <span className="kpi-value">{appliance.powerW} W</span>
             </div>
             {appliance.todayKwh !== null ? (
               <div className="kpi-tile">
-                <span className="kpi-label">Today Energy</span>
+                <span className="kpi-label"><Gauge size={12} color={accent} /> Today Energy</span>
                 <span className="kpi-value" style={{ color: accent }}>
                   {appliance.todayKwh.toFixed(2)} kWh
                 </span>
@@ -165,36 +218,82 @@ interface WaterPopupProps {
 }
 
 export function WaterPopup({ open, onClose, water, demoMode, onToggleLeakDemo }: WaterPopupProps) {
+  const dailyPct = Math.min(100, Math.round((water.todayLiters / 300) * 100));
+
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Water Consumption & Leak Monitor"
       subtitle={`Entity: ${water.entityId}`}
+      accent={water.leakDetected ? '#ef4444' : '#38bdf8'}
+      icon={<Droplets size={18} />}
+      badge={
+        <span className={`popup-badge ${water.leakDetected ? 'crit' : 'ok'}`}>
+          {water.leakDetected ? 'Leak Alert' : 'Dry'}
+        </span>
+      }
     >
       <div
-        className="switch-hero-preview"
+        className="popup-hero-card"
         style={{
           background: water.leakDetected
-            ? 'radial-gradient(circle at 50% 45%, rgba(239, 68, 68, 0.28), rgba(15, 23, 42, 0.4) 72%)'
-            : 'radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.25), rgba(15, 23, 42, 0.4) 72%)',
+            ? 'radial-gradient(circle at 30% 50%, rgba(239, 68, 68, 0.28), rgba(15, 23, 42, 0.6) 72%)'
+            : 'radial-gradient(circle at 30% 50%, rgba(56, 189, 248, 0.24), rgba(15, 23, 42, 0.6) 72%)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
           gap: 20,
         }}
       >
+        <svg
+          viewBox="0 0 800 80"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="water-wave-svg"
+          style={{ opacity: 0.2 }}
+        >
+          <path
+            d="M0,44 C100,26 200,62 300,44 C350,35 375,35 400,44 C500,62 600,26 700,44 C750,53 775,53 800,44 L800,80 L0,80 Z"
+            fill={water.leakDetected ? '#ef4444' : '#38bdf8'}
+          />
+        </svg>
+        <svg
+          viewBox="0 0 800 80"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="water-wave-svg slow"
+          style={{ opacity: 0.14 }}
+        >
+          <path
+            d="M0,52 C120,66 220,34 340,52 C370,56 385,56 400,52 C520,34 620,66 740,52 C770,48 785,48 800,52 L800,80 L0,80 Z"
+            fill={water.leakDetected ? '#fca5a5' : '#7dd3fc'}
+          />
+        </svg>
         <RealisticWaterMeterIcon leakDetected={water.leakDetected} size={78} />
-        <div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '2.1rem', fontWeight: 600 }}>
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '2.15rem', fontWeight: 700, lineHeight: 1.05 }}>
             {water.todayLiters} L
           </div>
-          <div className="control-sub">{water.todayM3.toFixed(3)} m³ used today</div>
+          <div className="control-sub" style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <span>{water.todayM3.toFixed(3)} m³ today</span>
+            {water.flowLMin !== null && (
+              <span className={`popup-badge ${water.flowLMin > 0.1 ? 'info' : 'muted'}`}>
+                {water.flowLMin > 0.1 ? `${water.flowLMin.toFixed(1)} L/min` : 'No Flow'}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
       <div className="kpi-grid-2">
         <div className="kpi-tile">
-          <span className="kpi-label">Daily Usage</span>
+          <span className="kpi-label"><Droplets size={12} color="#38bdf8" /> Daily Usage</span>
           <span className="kpi-value" style={{ color: '#38bdf8' }}>{water.todayLiters} L</span>
-          <span className="control-sub">1 m³ = 1,000 L</span>
+          <div className="popup-bar-track">
+            <div className="popup-bar-fill" style={{ width: `${Math.max(4, dailyPct)}%`, background: '#38bdf8' }} />
+          </div>
+          <span className="control-sub">{dailyPct}% of 300 L benchmark</span>
         </div>
         <div className="kpi-tile">
           <span className="kpi-label">Leak Sensor</span>
@@ -205,7 +304,7 @@ export function WaterPopup({ open, onClose, water, demoMode, onToggleLeakDemo }:
         </div>
         {water.flowLMin !== null && (
           <div className="kpi-tile">
-            <span className="kpi-label">Live Flow</span>
+            <span className="kpi-label"><Waves size={12} color="#38bdf8" /> Live Flow</span>
             <span className="kpi-value" style={{ color: '#38bdf8' }}>{water.flowLMin.toFixed(1)} L/min</span>
           </div>
         )}

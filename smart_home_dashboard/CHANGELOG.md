@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.7
+- Elevated all popups to a 2026 Apple Liquid Glass showcase standard:
+  - **WeatherPopup**: Condition-reactive atmospheric hero (animated CSS rain, drifting snow, clear-night stars, sunny glow) with Dew Point + **3 SVG Instruments** (Humidity circular ring, Wind Compass, Semi-Circular Analog Barometer).
+  - **MoonPhasePopup**: Celestial starfield hero + **29.5-Day Lunar Cycle** progress track alongside Illumination.
+  - **TeslaPopup**: **Model Y Showroom Hero** with **10-Cell Segmented EV Battery Bar**, rear-left Charge Port induction dot, and `Nominal 2.9 bar` TPMS reference.
+  - **EnergyPopup**: **Dual Concentric Ring** (Self-Sufficiency + EcoFlow SoC), live **Now** vertical hairline on the 24h chart, and **Grid Cleanliness** tier (`Clean` / `Moderate` / `High`).
+  - **HeatingPopup**: **28-Tick Precision Thermostat Dial** with active target dot, DHW luminous slider thumb, and single-line BTHome room humidity cards.
+  - **SecurityPopup, LightPopup, SwitchPopup, WaterPopup & PersonPopup**: Camera viewfinder reticle corners, Garage Door position bar, dynamic Light Cone Beam + slider thumbs, pulsing Switch aura, dual drifting Water waves, and Presence Radar Rings.
+
+## 0.5.6
+- Redesigned every dashboard popup with a unified, GPU-safe **Apple Liquid Glass** design system (`Modal` accent washes, header icon badges, and live status pills):
+  - **EnergyPopup**: Self-Sufficiency radial SVG ring, EcoFlow SoC/health bar, icon-enhanced KPIs, and enhanced 24h solar vs. home chart.
+  - **TeslaPopup**: Battery & Range hero strip, zero-blur SVG chassis/brake glow, icon KPIs, and collapsible ESP32 entity drawer.
+  - **SecurityPopup**: Live alert count badge, dynamic Garage Door state card, and rich icon-badged sensor tiles.
+  - **HeatingPopup**: Interactive circular Thermostat Dial hero with integrated steppers, HomeKit-style luminous DHW target slider, and BTHome room humidity bars.
+  - **AppliancePopup & WaterPopup**: Circular SVG progress ring + connected step timeline for Washer/Dryer, and liquid-wave hero + daily usage benchmark bar for Water.
+  - **LightPopup & SwitchPopup**: Luminous HomeKit-style pill sliders for brightness and color temperature, tactile 4-card scene presets, and glowing halo rings.
+  - **WeatherPopup, MoonPhasePopup, PersonPopup & ConfigInfoPopup**: Progress/battery meters, sky color swatches, and collapsible entity mapping drawers.
+
 ## 0.5.5
 - Added a subtle, GPU-safe **Solar-Position Atmospheric Sky Backdrop** (`SolarSkyBackdrop`) driven by Home Assistant `sun.sun` (`elevation`, `azimuth`, `rising`) and fallback `sensor.kitchen_led_sun_elevation`, smoothly shifting horizon glow, sky tint, and stars across Night, Dawn, Morning, Noon, Golden Hour, and Dusk without any `filter: blur`.
 - Added **Solar Sky Atmosphere** live readout and phase preview buttons (`Auto`, `Dawn`, `Noon`, `Golden`, `Dusk`, `Night`) inside the Connection & Settings popup.

@@ -135,18 +135,28 @@ export function PersonPopup({
       onClose={onClose}
       title={person.name}
       subtitle={`${person.personEntity} • iPhone Telemetry`}
+      accent={person.isHome ? '#10b981' : '#f59e0b'}
+      icon={person.isHome ? <Home size={18} /> : <MapPin size={18} />}
+      badge={
+        <span className={`popup-badge ${person.isHome ? 'ok' : 'warn'}`}>
+          {person.isHome ? 'Home' : 'Away'}
+        </span>
+      }
     >
       <div
         className="switch-hero-preview"
         style={{
           background: person.isHome
-            ? 'radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.24), rgba(15, 23, 42, 0.4) 72%)'
-            : 'radial-gradient(circle at 50% 45%, rgba(245, 158, 11, 0.22), rgba(15, 23, 42, 0.4) 72%)',
+            ? 'radial-gradient(circle at 28% 50%, rgba(16, 185, 129, 0.24), rgba(15, 23, 42, 0.56) 72%)'
+            : 'radial-gradient(circle at 28% 50%, rgba(245, 158, 11, 0.22), rgba(15, 23, 42, 0.56) 72%)',
           gap: 18,
         }}
       >
-        <div className={`person-popup-avatar ${person.isHome ? 'home' : 'away'}`}>
-          {person.isHome ? <Home size={28} /> : <MapPin size={28} />}
+        <div style={{ position: 'relative', display: 'grid', placeItems: 'center', color: person.isHome ? '#34d399' : '#fbbf24' }}>
+          <span className="radar-ring" aria-hidden="true" />
+          <div className={`person-popup-avatar ${person.isHome ? 'home' : 'away'}`}>
+            {person.isHome ? <Home size={28} /> : <MapPin size={28} />}
+          </div>
         </div>
         <div>
           <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#ffffff' }}>
@@ -160,29 +170,36 @@ export function PersonPopup({
 
       <div className="kpi-grid-2">
         <div className="kpi-tile">
-          <span className="kpi-label">Presence</span>
+          <span className="kpi-label"><MapPin size={11} color={person.isHome ? '#34d399' : '#fbbf24'} /> Presence</span>
           <span className="kpi-value" style={{ color: person.isHome ? '#34d399' : '#fbbf24', fontSize: '1.1rem' }}>
             {person.location}
           </span>
           <span className="control-sub">{person.personEntity}</span>
         </div>
         <div className="kpi-tile">
-          <span className="kpi-label">iPhone Battery</span>
+          <span className="kpi-label"><Zap size={11} color={person.isCharging ? '#34d399' : '#94a3b8'} /> iPhone Battery</span>
           <span className="kpi-value" style={{ color: person.isCharging ? '#34d399' : '#f8fafc', fontSize: '1.1rem' }}>
             {person.batteryLevel}% {person.isCharging ? '⚡' : ''}
           </span>
+          <div className="popup-bar-track">
+            <div
+              className="popup-bar-fill"
+              style={{
+                width: `${Math.max(5, Math.min(100, person.batteryLevel))}%`,
+                background: person.batteryLevel <= 20 ? '#ef4444' : person.isCharging ? '#10b981' : '#38bdf8',
+              }}
+            />
+          </div>
           <span className="control-sub">{person.batteryState}</span>
         </div>
       </div>
 
-      <div className="popup-section">
-        <div className="popup-label-row">
-          <span>Mapped Entities</span>
-        </div>
+      <details className="popup-details-drawer">
+        <summary>Mapped Entities (3)</summary>
         <div className="config-code-box" style={{ maxHeight: 110 }}>
           {`${person.personEntity}\n${person.batteryLevelEntity}\n${person.batteryStateEntity}`}
         </div>
-      </div>
+      </details>
 
       {demoMode && (
         <div className="kpi-grid-2">

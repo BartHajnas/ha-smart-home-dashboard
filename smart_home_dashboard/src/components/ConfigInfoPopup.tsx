@@ -1,3 +1,4 @@
+import { Sliders } from 'lucide-react';
 import { ConnectionMode, DashboardConfig, SunState } from '../types';
 import { Modal } from './Modal';
 
@@ -22,13 +23,13 @@ interface ConfigInfoPopupProps {
   onSelectSunPreview: (mode: SunPreviewMode) => void;
 }
 
-const SUN_PREVIEW_OPTIONS: Array<{ id: SunPreviewMode; label: string }> = [
-  { id: 'auto', label: 'Auto' },
-  { id: 'dawn', label: 'Dawn' },
-  { id: 'noon', label: 'Noon' },
-  { id: 'golden', label: 'Golden' },
-  { id: 'dusk', label: 'Dusk' },
-  { id: 'night', label: 'Night' },
+const SUN_PREVIEW_OPTIONS: Array<{ id: SunPreviewMode; label: string; swatch: string }> = [
+  { id: 'auto', label: 'Auto', swatch: 'linear-gradient(135deg, #38bdf8, #f59e0b)' },
+  { id: 'dawn', label: 'Dawn', swatch: '#fdba74' },
+  { id: 'noon', label: 'Noon', swatch: '#60a5fa' },
+  { id: 'golden', label: 'Golden', swatch: '#fb923c' },
+  { id: 'dusk', label: 'Dusk', swatch: '#c084fc' },
+  { id: 'night', label: 'Night', swatch: '#1e3a8a' },
 ];
 
 export function ConfigInfoPopup({
@@ -54,7 +55,14 @@ export function ConfigInfoPopup({
       open={open}
       onClose={onClose}
       title="Connection & Entity Mapping"
-      subtitle="Home Assistant Add-on Ingress configuration (v0.5.5)"
+      subtitle="Home Assistant Add-on Ingress configuration (v0.5.7)"
+      accent="#38bdf8"
+      icon={<Sliders size={18} />}
+      badge={
+        <span className={`popup-badge ${haConnected && !demoMode ? 'ok' : 'warn'}`}>
+          {haConnected && !demoMode ? 'Live HA' : 'Demo'}
+        </span>
+      }
       wide
     >
       <div className="kpi-grid-2">
@@ -110,8 +118,10 @@ export function ConfigInfoPopup({
               type="button"
               id={`sun-preview-${opt.id}`}
               className={`mini-action-btn ${sunPreviewOverride === opt.id ? 'is-active' : ''}`}
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               onClick={() => onSelectSunPreview(opt.id)}
             >
+              <span className="sky-dot" style={{ background: opt.swatch }} />
               {opt.label}
             </button>
           ))}
@@ -157,10 +167,8 @@ export function ConfigInfoPopup({
         </div>
       </div>
 
-      <div className="popup-section">
-        <div className="popup-label-row">
-          <span>Active Entity Mapping (config.yaml / options.json)</span>
-        </div>
+      <details className="popup-details-drawer">
+        <summary>Active Entity Mapping (config.yaml / options.json)</summary>
         <pre className="config-code-box">
           {JSON.stringify(
             {
@@ -182,7 +190,7 @@ export function ConfigInfoPopup({
             2
           )}
         </pre>
-      </div>
+      </details>
     </Modal>
   );
 }

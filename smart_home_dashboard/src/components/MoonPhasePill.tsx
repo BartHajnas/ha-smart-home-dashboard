@@ -157,16 +157,31 @@ export function MoonPhasePopup({
 }: MoonPhasePopupProps) {
   const meta = MOON_PHASE_META[moon.phase];
 
+  const cycleIdx = ALL_PHASES.indexOf(moon.phase);
+  const cyclePct = cycleIdx >= 0 ? Math.round((cycleIdx / 8) * 100) : 50;
+  const cycleDay = ((cycleIdx >= 0 ? cycleIdx : 4) * 3.69).toFixed(1);
+
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Lunar Phase"
       subtitle={`Entity: ${moon.entityId}`}
+      accent="#fde68a"
+      icon={<Moon size={18} />}
+      badge={<span className="popup-badge warn">{moon.illuminationPct}% lit</span>}
     >
-      <div className="moon-popup-hero">
+      <div
+        className="moon-popup-hero"
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          background: 'radial-gradient(circle at 26% 50%, rgba(253, 230, 138, 0.16), rgba(9, 14, 24, 0.78) 74%)',
+        }}
+      >
+        <div className="weather-stars-layer" aria-hidden="true" />
         <RealisticMoonPhaseIcon phase={moon.phase} size={96} />
-        <div className="moon-popup-info">
+        <div className="moon-popup-info" style={{ position: 'relative', zIndex: 1 }}>
           <span className="moon-popup-label">{moon.label}</span>
           <span className="moon-popup-stage">
             <Sparkles size={13} /> {meta.stage}
@@ -176,16 +191,34 @@ export function MoonPhasePopup({
 
       <div className="kpi-grid-2">
         <div className="kpi-tile">
-          <span className="kpi-label">Illumination</span>
+          <span className="kpi-label"><Sparkles size={11} color="#fde68a" /> Illumination</span>
           <span className="kpi-value" style={{ color: '#fde68a' }}>
             {moon.illuminationPct}%
           </span>
+          <div className="popup-bar-track">
+            <div
+              className="popup-bar-fill"
+              style={{
+                width: `${Math.max(4, moon.illuminationPct)}%`,
+                background: 'linear-gradient(90deg, #f59e0b, #fde68a)',
+              }}
+            />
+          </div>
         </div>
         <div className="kpi-tile">
-          <span className="kpi-label">HA State</span>
-          <span className="kpi-value" style={{ fontSize: '0.92rem' }}>
-            {moon.phase}
+          <span className="kpi-label"><Moon size={11} color="#cbd5e1" /> 29.5-Day Lunar Cycle</span>
+          <span className="kpi-value" style={{ fontSize: '1.05rem' }}>
+            Day {cycleDay} / 29.5
           </span>
+          <div className="popup-bar-track">
+            <div
+              className="popup-bar-fill"
+              style={{
+                width: `${Math.max(6, cyclePct)}%`,
+                background: 'linear-gradient(90deg, #6366f1, #fde68a)',
+              }}
+            />
+          </div>
         </div>
       </div>
 

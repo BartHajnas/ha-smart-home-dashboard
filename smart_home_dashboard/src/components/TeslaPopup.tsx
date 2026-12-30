@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Activity, BatteryCharging, Car, Clock, Gauge, PlugZap } from 'lucide-react';
 import { TeslaConfig, TeslaState } from '../types';
 import { Modal } from './Modal';
 
@@ -57,13 +58,6 @@ function TeslaChassisTpmsSvg({ tesla }: { tesla: TeslaState }) {
           <stop offset="65%" stopColor="#10b981" stopOpacity="0.9" />
           <stop offset="100%" stopColor="#6ee7b7" stopOpacity="1" />
         </linearGradient>
-        <filter id={`chassisGlow-${uid}`} x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="3.2" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
         <clipPath id={`packClip-${uid}`}>
           <rect x="49" y="82" width="42" height={packHeight} rx="6" />
         </clipPath>
@@ -177,7 +171,6 @@ function TeslaChassisTpmsSvg({ tesla }: { tesla: TeslaState }) {
           width="42"
           height={filledH}
           fill={isCharging ? `url(#hvPack-${uid})` : tesla.chargerConnected ? 'rgba(16, 185, 129, 0.52)' : 'rgba(52, 211, 153, 0.32)'}
-          filter={isCharging ? `url(#chassisGlow-${uid})` : undefined}
           className={isCharging ? 'tesla-battery-cell-pulse' : undefined}
         />
         {/* Segmented HV battery cell dividers */}
@@ -192,15 +185,45 @@ function TeslaChassisTpmsSvg({ tesla }: { tesla: TeslaState }) {
       <path d="M101 36 Q94 28 87 28" fill="none" stroke="#bae6fd" strokeWidth="2" strokeLinecap="round" opacity="0.82" />
 
       {/* Rear Brake / Taillight Bar (bright glowing red when Parking Brake engaged) */}
+      {tesla.parkingBrakeOn && (
+        <path
+          d="M41 206 Q70 215 99 206"
+          fill="none"
+          stroke="#ef4444"
+          strokeWidth={6}
+          strokeOpacity={0.28}
+          strokeLinecap="round"
+        />
+      )}
       <path
         d="M41 206 Q70 215 99 206"
         fill="none"
         stroke={tesla.parkingBrakeOn ? '#ef4444' : '#7f1d1d'}
         strokeWidth={tesla.parkingBrakeOn ? 3.2 : 1.8}
         strokeLinecap="round"
-        filter={tesla.parkingBrakeOn ? `url(#chassisGlow-${uid})` : undefined}
         className={tesla.parkingBrakeOn ? 'anim-soft-pulse' : undefined}
       />
+
+      {/* Rear-Left Charge Port Induction Dot */}
+      {(tesla.chargerConnected || isCharging) && (
+        <g>
+          <circle
+            cx="32"
+            cy="192"
+            r="6.5"
+            fill={isCharging ? 'rgba(16, 185, 129, 0.25)' : 'rgba(56, 189, 248, 0.2)'}
+            className={isCharging ? 'anim-soft-pulse' : undefined}
+          />
+          <circle
+            cx="32"
+            cy="192"
+            r="3"
+            fill={isCharging ? '#34d399' : '#38bdf8'}
+            stroke="#0f172a"
+            strokeWidth="1"
+          />
+        </g>
+      )}
     </svg>
   );
 }
@@ -250,8 +273,60 @@ export function TeslaPopup({
       onClose={onClose}
       title={`Tesla ${tesla.name}`}
       subtitle={`${tesla.subtitle} • ESP32 Live Telemetry`}
+      accent={isCharging ? '#10b981' : '#38bdf8'}
+      icon={<Car size={18} />}
+      badge={
+        isCharging ? (
+          <span className="popup-badge ok">Charging</span>
+        ) : tesla.chargerConnected ? (
+          <span className="popup-badge info">Plugged In</span>
+        ) : (
+          <span className="popup-badge muted">Parked</span>
+        )
+      }
       wide
     >
+      {/* Model Y Showroom Hero & 10-Cell Segmented EV Battery Bar */}
+      <div className="tesla-showroom-hero">
+        {tesla.imageUrl && (
+          <img
+            src={tesla.imageUrl}
+            alt={`Tesla ${tesla.name}`}
+            className="tesla-showroom-bg"
+          />
+        )}
+        <div className="tesla-showroom-scrim" aria-hidden="true" />
+        <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '2rem', fontWeight: 700, color: '#ffffff', lineHeight: 1 }}>
+              {Math.round(tesla.batterySoc)}%
+            </span>
+            {tesla.rangeKm !== null && (
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', color: '#cbd5e1' }}>
+                {Math.round(tesla.rangeKm)} km
+              </span>
+            )}
+          </div>
+          <span className={`popup-badge ${tesla.parkingBrakeOn ? 'crit' : 'info'}`}>
+            {tesla.parkingBrakeOn ? 'Brake (P)' : 'Drive Ready'}
+          </span>
+        </div>
+
+        <div className="ev-cell-bar" aria-label={`Battery ${Math.round(tesla.batterySoc)}%`}>
+          {Array.from({ length: 10 }).map((_, idx) => {
+            const filledCount = Math.round(tesla.batterySoc / 10);
+            const isFilled = idx < filledCount;
+            const isTip = isCharging && idx === Math.max(0, filledCount - 1);
+            return (
+              <span
+                key={idx}
+                className={`ev-cell ${isFilled ? 'filled' : ''} ${isCharging ? 'charging' : ''} ${isTip ? 'active-tip' : ''}`.trim()}
+              />
+            );
+          })}
+        </div>
+      </div>
+
       {/* Top-Down Chassis with Illuminated Skateboard HV Battery & 4-Wheel TPMS */}
       <div className={`tesla-chassis-stage ${isCharging ? 'is-charging' : ''}`}>
         <div className="tpms-side-col">
@@ -259,7 +334,10 @@ export function TeslaPopup({
           {renderWheelCard('Rear Left', 'RL', tesla.tpms.rl)}
         </div>
 
-        <div className="tesla-chassis-center">
+        <div className="tesla-chassis-center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+          <span className="control-sub" style={{ fontSize: '0.64rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+            TPMS • Nominal 2.9 bar
+          </span>
           <TeslaChassisTpmsSvg tesla={tesla} />
         </div>
 
@@ -272,7 +350,7 @@ export function TeslaPopup({
       {/* Live ESP32 Telemetry KPIs */}
       <div className="kpi-grid-2">
         <div className="kpi-tile">
-          <span className="kpi-label">Charger Status</span>
+          <span className="kpi-label"><PlugZap size={12} color="#34d399" /> Charger Status</span>
           <span
             className="kpi-value"
             style={{ fontSize: '1.05rem', color: tesla.chargerConnected ? '#34d399' : '#94a3b8' }}
@@ -282,7 +360,7 @@ export function TeslaPopup({
           <span className="control-sub">{tesla.chargingState}</span>
         </div>
         <div className="kpi-tile">
-          <span className="kpi-label">Charger Power &amp; Rate</span>
+          <span className="kpi-label"><BatteryCharging size={12} color="#34d399" /> Charger Power &amp; Rate</span>
           <span
             className="kpi-value"
             style={{ fontSize: '1.05rem', color: isCharging ? '#34d399' : '#f8fafc' }}
@@ -296,7 +374,7 @@ export function TeslaPopup({
           </span>
         </div>
         <div className="kpi-tile">
-          <span className="kpi-label">Energy Added / Time to Full</span>
+          <span className="kpi-label"><Clock size={12} color="#6ee7b7" /> Energy Added / Time to Full</span>
           <span className="kpi-value" style={{ fontSize: '1.05rem', color: '#6ee7b7' }}>
             +{tesla.energyAddedKwh.toFixed(2)} kWh
             {tesla.timeToFullHours !== null ? ` • ${tesla.timeToFullHours.toFixed(1)} h` : ''}
@@ -304,14 +382,17 @@ export function TeslaPopup({
           <span className="control-sub">Current Session</span>
         </div>
         <div className="kpi-tile">
-          <span className="kpi-label">Parking Brake</span>
+          <span className="kpi-label"><Gauge size={12} color="#93c5fd" /> Parking Brake &amp; TPMS</span>
           <span
             className="kpi-value"
             style={{ fontSize: '1.05rem', color: tesla.parkingBrakeOn ? '#fca5a5' : '#93c5fd' }}
           >
             {tesla.parkingBrakeOn ? 'Engaged (P)' : 'Released'}
           </span>
-          <span className="control-sub">{tesla.parkingBrakeOn ? 'Tail LEDs On' : 'Drive Ready'}</span>
+          <span className="control-sub">
+            <Activity size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+            {tesla.parkingBrakeOn ? 'Tail LEDs On' : 'Drive Ready'}
+          </span>
         </div>
       </div>
 
@@ -348,12 +429,10 @@ export function TeslaPopup({
         </div>
       )}
 
-      <div className="popup-section">
-        <div className="popup-label-row">
-          <span>Mapped ESP32 Entities ({mappedEntityList.length})</span>
-        </div>
+      <details className="popup-details-drawer">
+        <summary>Mapped ESP32 Entities ({mappedEntityList.length})</summary>
         <pre className="config-code-box" style={{ maxHeight: 165 }}>{mappedEntities}</pre>
-      </div>
+      </details>
     </Modal>
   );
 }
