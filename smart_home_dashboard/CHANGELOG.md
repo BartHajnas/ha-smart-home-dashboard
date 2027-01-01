@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.10
+- Added Home Assistant add-on `icon.png` (512×512) and `logo.png` (256×256).
+- Updated the Energy Flow house image URL (`house_image_url`).
+
 ## 0.5.9
 - Added iPad battery level (`sensor.ipad_battery_level`) and charging state (`sensor.ipad_battery_state`) telemetry to the **Charger** switch card and details popup.
 

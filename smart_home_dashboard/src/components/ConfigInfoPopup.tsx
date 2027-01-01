@@ -55,7 +55,7 @@ export function ConfigInfoPopup({
       open={open}
       onClose={onClose}
       title="Connection & Entity Mapping"
-      subtitle="Home Assistant Add-on Ingress configuration (v0.5.9)"
+      subtitle="Home Assistant Add-on Ingress configuration (v0.5.10)"
       accent="#38bdf8"
       icon={<Sliders size={18} />}
       badge={

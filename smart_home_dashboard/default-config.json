@@ -97,7 +97,7 @@
     }
   ],
   "energy": {
-    "house_image_url": "./assets/modern-house-758g1.jpg",
+    "house_image_url": "https://i.wpimg.pl/c/2048x1280/wpcdn.pl/extradom/designs/73600/614468/784f6854a594370fc851eccdbda886f92331187c28d90cd688e902baf6e42d0f.jpg",
     "pv_power": "sensor.pv_power",
     "house_usage": "sensor.house_usage",
     "battery_soc": "sensor.ecoflow_battery",

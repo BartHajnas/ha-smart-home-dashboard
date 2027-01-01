@@ -96,7 +96,7 @@ const FALLBACK_CONFIG: DashboardConfig = {
     { id: 'tv', name: 'TV', entity_id: 'switch.living_room_tv_plug', icon: 'tv' },
   ],
   energy: {
-    house_image_url: './assets/modern-house-758g1.jpg',
+    house_image_url: 'https://i.wpimg.pl/c/2048x1280/wpcdn.pl/extradom/designs/73600/614468/784f6854a594370fc851eccdbda886f92331187c28d90cd688e902baf6e42d0f.jpg',
     pv_power: 'sensor.pv_power',
     house_usage: 'sensor.house_usage',
     battery_soc: 'sensor.ecoflow_battery',
@@ -468,9 +468,13 @@ export function useSmartHome() {
         setLights(createInitialLights(loaded));
         setSwitches(createInitialSwitches(loaded));
         setTesla(createInitialTesla(loaded));
+        const loadedHouseUrl = loaded.energy?.house_image_url;
         setEnergy((prev) => ({
           ...prev,
-          houseImageUrl: loaded.energy?.house_image_url || FALLBACK_CONFIG.energy.house_image_url,
+          houseImageUrl:
+            !loadedHouseUrl || loadedHouseUrl === './assets/modern-house-758g1.jpg'
+              ? FALLBACK_CONFIG.energy.house_image_url
+              : loadedHouseUrl,
         }));
         if (loaded.security) setSecurity(createInitialSecurity(loaded));
         if (loaded.heating) setHeating(createInitialHeating(loaded));
