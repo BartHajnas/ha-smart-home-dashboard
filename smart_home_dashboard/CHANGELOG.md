@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.9
+- Added iPad battery level (`sensor.ipad_battery_level`) and charging state (`sensor.ipad_battery_state`) telemetry to the **Charger** switch card and details popup.
+
 ## 0.5.8
 - **Smart Battery & GPU Optimization** (preserving all Liquid Glass styles, solar sky, and icon/energy animations):
   - Set default automatic screen sleep to **2 minutes (`120s`)** with **True Deep-Sleep Unmount**: when asleep, the dashboard unmounts all cards, SVG `<animateMotion>`, `backdrop-filter` glass layers, and live camera streams, rendering only an OLED-black `#000000` sleep screen with a dim static clock while keeping instant PIR motion / touch wake-up.
