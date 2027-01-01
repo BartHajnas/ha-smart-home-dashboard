@@ -85,7 +85,14 @@ const FALLBACK_CONFIG: DashboardConfig = {
     { id: 'lava_lamp', name: 'Lava Lamp', entity_id: 'switch.amelia_s_room_lava_lamp', icon: 'lava' },
     { id: 'bathroom_fan', name: 'Bathroom Fan', entity_id: 'switch.tasmota', icon: 'fan' },
     { id: 'aroma', name: 'Aroma', entity_id: 'switch.living_room_aroma', icon: 'aroma' },
-    { id: 'charger', name: 'Charger', entity_id: 'switch.tasmota_2', icon: 'charger' },
+    {
+      id: 'charger',
+      name: 'Charger',
+      entity_id: 'switch.tasmota_2',
+      icon: 'charger',
+      battery_level_entity: 'sensor.ipad_battery_level',
+      battery_state_entity: 'sensor.ipad_battery_state',
+    },
     { id: 'tv', name: 'TV', entity_id: 'switch.living_room_tv_plug', icon: 'tv' },
   ],
   energy: {
@@ -249,6 +256,19 @@ function optionalNumFromEntity(map: Map<string, HAEntity>, entityId?: string): n
   if (!e || e.state === 'unavailable' || e.state === 'unknown') return null;
   const n = parseFloat(e.state);
   return Number.isFinite(n) ? n : null;
+}
+
+function parseBatteryState(rawState: string): { batteryState: string; isCharging: boolean } {
+  const trimmed = rawState.trim();
+  const notCharging = /not[\s_-]*charging|discharging|unplugged/i.test(trimmed);
+  const isCharging = /charging/i.test(trimmed) && !notCharging;
+  if (isCharging) return { batteryState: 'Charging', isCharging: true };
+  if (/full/i.test(trimmed)) return { batteryState: 'Full', isCharging: false };
+  if (notCharging) return { batteryState: 'Not Charging', isCharging: false };
+  return {
+    batteryState: trimmed.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    isCharging: false,
+  };
 }
 
 function getWsUrl(): string {
@@ -524,9 +544,51 @@ export function useSmartHome() {
               ? e.state !== 'off' && e.state !== 'standby' && e.state !== 'unavailable' && e.state !== 'unknown'
               : e.state === 'on';
         }
-        if (s.isOn === isOn) return s;
+
+        const batteryLevelEntity =
+          s.batteryLevelEntity ?? (s.id === 'charger' ? 'sensor.ipad_battery_level' : undefined);
+        const batteryStateEntity =
+          s.batteryStateEntity ?? (s.id === 'charger' ? 'sensor.ipad_battery_state' : undefined);
+
+        if (!batteryLevelEntity && !batteryStateEntity) {
+          if (s.isOn === isOn) return s;
+          changed = true;
+          return { ...s, isOn };
+        }
+
+        const rawLevel = optionalNumFromEntity(map, batteryLevelEntity);
+        const batteryLevel = rawLevel !== null ? Math.max(0, Math.min(100, Math.round(rawLevel))) : null;
+
+        const stateEntity = batteryStateEntity ? map.get(batteryStateEntity) : undefined;
+        let batteryState: string | null = null;
+        let isCharging = false;
+        if (stateEntity && stateEntity.state && stateEntity.state !== 'unavailable' && stateEntity.state !== 'unknown') {
+          const parsed = parseBatteryState(stateEntity.state);
+          batteryState = parsed.batteryState;
+          isCharging = parsed.isCharging;
+        }
+
+        if (
+          s.isOn === isOn &&
+          s.batteryLevelEntity === batteryLevelEntity &&
+          s.batteryStateEntity === batteryStateEntity &&
+          s.batteryLevel === batteryLevel &&
+          s.batteryState === batteryState &&
+          s.isCharging === isCharging
+        ) {
+          return s;
+        }
+
         changed = true;
-        return { ...s, isOn };
+        return {
+          ...s,
+          isOn,
+          batteryLevelEntity,
+          batteryStateEntity,
+          batteryLevel,
+          batteryState,
+          isCharging,
+        };
       });
       return changed ? next : prev;
     });
@@ -869,18 +931,9 @@ export function useSmartHome() {
         let batteryState = prev.batteryState;
         let isCharging = prev.isCharging;
         if (stateEntity && stateEntity.state && stateEntity.state !== 'unavailable' && stateEntity.state !== 'unknown') {
-          const rawState = stateEntity.state.trim();
-          const notCharging = /not[\s_-]*charging|discharging|unplugged/i.test(rawState);
-          isCharging = /charging/i.test(rawState) && !notCharging;
-          if (isCharging) {
-            batteryState = 'Charging';
-          } else if (/full/i.test(rawState)) {
-            batteryState = 'Full';
-          } else if (notCharging) {
-            batteryState = 'Not Charging';
-          } else {
-            batteryState = rawState.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-          }
+          const parsed = parseBatteryState(stateEntity.state);
+          batteryState = parsed.batteryState;
+          isCharging = parsed.isCharging;
         }
 
         const next: PersonState = {
@@ -1235,7 +1288,18 @@ export function useSmartHome() {
             const domain = s.entity_id.split('.')[0] || 'switch';
             callService(domain, nextOn ? 'turn_on' : 'turn_off', { entity_id: s.entity_id });
           }
-          return { ...s, isOn: nextOn, lastChanged: Date.now() };
+          const hasBattery = Boolean(s.batteryLevelEntity || s.batteryStateEntity);
+          return {
+            ...s,
+            isOn: nextOn,
+            lastChanged: Date.now(),
+            ...(demoMode && hasBattery
+              ? {
+                  isCharging: nextOn,
+                  batteryState: nextOn ? 'Charging' : 'Not Charging',
+                }
+              : {}),
+          };
         })
       );
     },

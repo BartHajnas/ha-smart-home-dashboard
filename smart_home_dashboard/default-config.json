@@ -85,7 +85,9 @@
       "id": "charger",
       "name": "Charger",
       "entity_id": "switch.tasmota_2",
-      "icon": "charger"
+      "icon": "charger",
+      "battery_level_entity": "sensor.ipad_battery_level",
+      "battery_state_entity": "sensor.ipad_battery_state"
     },
     {
       "id": "tv",

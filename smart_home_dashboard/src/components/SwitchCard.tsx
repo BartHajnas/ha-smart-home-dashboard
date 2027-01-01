@@ -1,5 +1,5 @@
 import { memo, useRef } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { Battery, BatteryCharging, SlidersHorizontal } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SwitchIconType, SwitchState } from '../types';
 import { LiquidCard } from './LiquidCard';
@@ -101,6 +101,26 @@ export const SwitchCard = memo(function SwitchCard({ item, index, onToggle, onOp
               }
             />
           </div>
+          {(item.batteryLevel !== undefined || item.batteryState !== undefined) && (
+            <div className="control-state-row">
+              <span
+                className="control-sub"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  color: item.isCharging ? accent : undefined,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {item.isCharging ? <BatteryCharging size={12} /> : <Battery size={12} />}
+                {item.batteryLevel !== null && item.batteryLevel !== undefined ? `${item.batteryLevel}%` : '—'}
+                {item.batteryState ? ` · ${item.batteryState}` : ''}
+              </span>
+            </div>
+          )}
         </div>
 
         <motion.button

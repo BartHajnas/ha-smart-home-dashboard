@@ -31,6 +31,8 @@ export interface SwitchConfig {
   name: string;
   entity_id: string;
   icon: SwitchIconType;
+  battery_level_entity?: string;
+  battery_state_entity?: string;
 }
 
 export interface EnergyConfig {
@@ -244,6 +246,11 @@ export interface SwitchState {
   isOn: boolean;
   lastChanged: number; // timestamp ms
   autoOffMinutes: number | null;
+  batteryLevelEntity?: string;
+  batteryStateEntity?: string;
+  batteryLevel?: number | null;
+  batteryState?: string | null;
+  isCharging?: boolean;
 }
 
 export interface EnergyState {

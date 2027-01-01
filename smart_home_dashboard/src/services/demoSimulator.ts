@@ -44,22 +44,37 @@ export function createInitialLights(config: DashboardConfig): LightState[] {
 export function createInitialSwitches(config: DashboardConfig): SwitchState[] {
   const now = Date.now();
   return config.switches.map((s) => {
+    const batteryLevelEntity =
+      s.battery_level_entity ?? (s.id === 'charger' ? 'sensor.ipad_battery_level' : undefined);
+    const batteryStateEntity =
+      s.battery_state_entity ?? (s.id === 'charger' ? 'sensor.ipad_battery_state' : undefined);
+    const batteryDefaults =
+      batteryLevelEntity || batteryStateEntity
+        ? {
+            batteryLevelEntity,
+            batteryStateEntity,
+            batteryLevel: 82,
+            batteryState: 'Charging',
+            isCharging: true,
+          }
+        : {};
+
     if (s.icon === 'lava') {
-      return { ...s, isOn: true, lastChanged: now - 42 * 60 * 1000, autoOffMinutes: null };
+      return { ...s, ...batteryDefaults, isOn: true, lastChanged: now - 42 * 60 * 1000, autoOffMinutes: null };
     }
     if (s.icon === 'pump') {
-      return { ...s, isOn: true, lastChanged: now - 15 * 60 * 1000, autoOffMinutes: 30 };
+      return { ...s, ...batteryDefaults, isOn: true, lastChanged: now - 15 * 60 * 1000, autoOffMinutes: 30 };
     }
     if (s.icon === 'fan') {
-      return { ...s, isOn: false, lastChanged: now - 35 * 60 * 1000, autoOffMinutes: 20 };
+      return { ...s, ...batteryDefaults, isOn: false, lastChanged: now - 35 * 60 * 1000, autoOffMinutes: 20 };
     }
     if (s.icon === 'charger') {
-      return { ...s, isOn: true, lastChanged: now - 28 * 60 * 1000, autoOffMinutes: null };
+      return { ...s, ...batteryDefaults, isOn: true, lastChanged: now - 28 * 60 * 1000, autoOffMinutes: null };
     }
     if (s.icon === 'tv') {
-      return { ...s, isOn: false, lastChanged: now - 65 * 60 * 1000, autoOffMinutes: 120 };
+      return { ...s, ...batteryDefaults, isOn: false, lastChanged: now - 65 * 60 * 1000, autoOffMinutes: 120 };
     }
-    return { ...s, isOn: true, lastChanged: now - 18 * 60 * 1000, autoOffMinutes: 60 };
+    return { ...s, ...batteryDefaults, isOn: true, lastChanged: now - 18 * 60 * 1000, autoOffMinutes: 60 };
   });
 }
 

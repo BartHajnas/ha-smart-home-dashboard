@@ -90,6 +90,25 @@ export function SwitchPopup({ item, onClose, onToggle, onSetAutoOff }: SwitchPop
             </div>
           </div>
 
+          {(item.batteryLevel !== undefined || item.batteryState !== undefined) && (
+            <div className="kpi-grid-2" style={{ marginTop: 10 }}>
+              <div className="kpi-tile">
+                <span className="kpi-label">Battery Level</span>
+                <span className="kpi-value" style={{ color: item.isCharging ? accent : '#f8fafc', fontSize: '1.05rem' }}>
+                  {item.batteryLevel !== null && item.batteryLevel !== undefined ? `${item.batteryLevel}%` : '—'}
+                </span>
+                {item.batteryLevelEntity && <span className="control-sub">{item.batteryLevelEntity}</span>}
+              </div>
+              <div className="kpi-tile">
+                <span className="kpi-label">Battery State</span>
+                <span className="kpi-value" style={{ color: item.isCharging ? accent : '#94a3b8', fontSize: '1.05rem' }}>
+                  {item.batteryState ?? '—'}
+                </span>
+                {item.batteryStateEntity && <span className="control-sub">{item.batteryStateEntity}</span>}
+              </div>
+            </div>
+          )}
+
           <motion.button
             type="button"
             whileTap={{ scale: 0.98 }}
